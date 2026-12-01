@@ -1,0 +1,31 @@
+# Ignore everything by default
+*
+*.pyc
+*.pyo
+__pycache__/
+.env
+**/.env
+certs/
+*.pem
+*.key
+*.crt
+
+# Allow only clean source, config, and documentation files
+!.gitignore
+!README.md
+
+!compreface/
+compreface/*
+!compreface/docker-compose.yml
+
+!adaface-windows/
+adaface-windows/*
+!adaface-windows/kyc_service.py
+
+!web-ui/
+web-ui/*
+!web-ui/index.html
+
+!export_tools/
+export_tools/*
+!export_tools/export_to_onnx.py

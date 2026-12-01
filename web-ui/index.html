@@ -1,0 +1,2664 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>KYC Identity Verification &amp; 12-Zone Forensic Zoom Workbench</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --panel: #1e293b;
+      --panel-alt: #0b1220;
+      --border: #334155;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --green: #10b981;
+      --green-bg: rgba(16, 185, 129, 0.14);
+      --amber: #f59e0b;
+      --amber-bg: rgba(245, 158, 11, 0.14);
+      --red: #ef4444;
+      --red-bg: rgba(239, 68, 68, 0.14);
+      --blue: #38bdf8;
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+    }
+
+    .container {
+      max-width: 1640px;
+      margin: 0 auto;
+      padding: 18px 22px;
+    }
+
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 12px;
+      margin-bottom: 18px;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    header h1 { margin: 0; font-size: 1.25rem; }
+
+    .badge-endpoint {
+      font-family: monospace;
+      font-size: 0.8rem;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      padding: 5px 11px;
+      border-radius: 6px;
+      color: var(--blue);
+    }
+
+    .top-grid {
+      display: grid;
+      grid-template-columns: 330px 1fr;
+      gap: 18px;
+      align-items: start;
+      margin-bottom: 18px;
+    }
+
+    @media (max-width: 960px) {
+      .top-grid { grid-template-columns: 1fr; }
+    }
+
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px;
+      margin-bottom: 18px;
+    }
+
+    .card h2 {
+      margin: 0 0 12px 0;
+      font-size: 1rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    /* Mode Switcher Tabs */
+    .mode-tabs {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+      background: var(--panel-alt);
+      padding: 4px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      margin-bottom: 10px;
+    }
+
+    .mode-tab {
+      padding: 7px 8px;
+      border: none;
+      border-radius: 6px;
+      background: transparent;
+      color: var(--muted);
+      font-size: 0.78rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .mode-tab.active {
+      background: #2563eb;
+      color: #fff;
+    }
+
+    label {
+      display: block;
+      font-size: 0.8rem;
+      color: var(--muted);
+      margin-bottom: 4px;
+      margin-top: 9px;
+    }
+
+    input[type="file"], input[type="text"], select {
+      width: 100%;
+      padding: 8px 10px;
+      border-radius: 7px;
+      border: 1px solid var(--border);
+      background: var(--panel-alt);
+      color: var(--text);
+      font-size: 0.86rem;
+    }
+
+    .preview-box {
+      margin-top: 8px;
+      border: 1px dashed var(--border);
+      border-radius: 8px;
+      min-height: 120px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      background: var(--panel-alt);
+    }
+
+    .preview-box img {
+      max-width: 100%;
+      max-height: 190px;
+      object-fit: contain;
+      display: block;
+    }
+
+    .dual-preview-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-top: 8px;
+    }
+
+    button.primary-btn {
+      width: 100%;
+      margin-top: 12px;
+      padding: 10px 14px;
+      border: none;
+      border-radius: 8px;
+      background: #2563eb;
+      color: #fff;
+      font-weight: 600;
+      font-size: 0.92rem;
+      cursor: pointer;
+    }
+    button.primary-btn:hover { background: #1d4ed8; }
+    button.primary-btn:disabled { background: #475569; cursor: not-allowed; }
+
+    button.secondary-btn {
+      padding: 5px 10px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: var(--panel-alt);
+      color: var(--text);
+      font-size: 0.78rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    button.secondary-btn:hover { border-color: var(--blue); color: var(--blue); }
+
+    /* Plain-English Gist & Decision Banner */
+    .decision-banner {
+      border-radius: 12px;
+      padding: 18px;
+      border: 2px solid var(--border);
+    }
+    .decision-APPROVED { background: var(--green-bg); border-color: var(--green); }
+    .decision-MANUAL_REVIEW { background: var(--amber-bg); border-color: var(--amber); }
+    .decision-REJECTED { background: var(--red-bg); border-color: var(--red); }
+
+    .gist-grid {
+      display: grid;
+      grid-template-columns: 1fr 250px;
+      gap: 16px;
+      align-items: start;
+    }
+    @media (max-width: 820px) {
+      .gist-grid { grid-template-columns: 1fr; }
+    }
+
+    .decision-badge-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-bottom: 6px;
+    }
+
+    .status-pill {
+      padding: 4px 12px;
+      border-radius: 999px;
+      font-weight: 800;
+      font-size: 0.82rem;
+      letter-spacing: 0.5px;
+      background: rgba(15, 23, 42, 0.85);
+    }
+    .decision-APPROVED .status-pill { color: var(--green); border: 1px solid var(--green); }
+    .decision-MANUAL_REVIEW .status-pill { color: var(--amber); border: 1px solid var(--amber); }
+    .decision-REJECTED .status-pill { color: var(--red); border: 1px solid var(--red); }
+
+    .gist-headline {
+      font-size: 1.3rem;
+      font-weight: 800;
+      color: #fff;
+      margin: 4px 0 8px 0;
+    }
+
+    .gist-simple-text {
+      font-size: 0.98rem;
+      color: #f1f5f9;
+      margin-bottom: 10px;
+    }
+
+    .gist-bullets {
+      margin: 0 0 12px 0;
+      padding-left: 20px;
+      font-size: 0.9rem;
+      color: #e2e8f0;
+    }
+    .gist-bullets li { margin-bottom: 4px; }
+
+    .screen-map-box {
+      background: #020617;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px;
+      text-align: center;
+    }
+    .screen-map-box img {
+      max-width: 100%;
+      max-height: 185px;
+      object-fit: contain;
+      border-radius: 6px;
+      display: block;
+      margin: 0 auto 6px auto;
+    }
+    .screen-map-caption {
+      font-size: 0.72rem;
+      color: var(--muted);
+    }
+
+    .tech-kpi-strip {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+      gap: 10px;
+      margin-top: 12px;
+      padding-top: 12px;
+      border-top: 1px solid rgba(148, 163, 184, 0.25);
+    }
+
+    .kpi {
+      background: rgba(15, 23, 42, 0.82);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px 12px;
+    }
+    .kpi-label { font-size: 0.68rem; color: var(--muted); text-transform: uppercase; }
+    .kpi-val { font-size: 1.05rem; font-weight: 700; margin-top: 2px; font-family: monospace; }
+
+    /* SPLIT-SCREEN WORKSPACE: 12-ZONE TABLE (LEFT) + PINNED ZOOM INSPECTOR (RIGHT) */
+    .validation-split {
+      display: grid;
+      grid-template-columns: 1.25fr 1fr;
+      gap: 18px;
+      align-items: start;
+    }
+
+    @media (max-width: 1180px) {
+      .validation-split { grid-template-columns: 1fr; }
+    }
+
+    .pair-tabs {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 12px;
+    }
+
+    .pair-tab-btn {
+      padding: 6px 12px;
+      border-radius: 7px;
+      border: 1px solid var(--border);
+      background: var(--panel-alt);
+      color: var(--muted);
+      font-size: 0.82rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .pair-tab-btn.active {
+      background: rgba(56, 189, 248, 0.16);
+      border-color: var(--blue);
+      color: #fff;
+    }
+
+    .pair-summary-bar {
+      background: var(--panel-alt);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px 12px;
+      margin-bottom: 12px;
+      font-size: 0.85rem;
+    }
+
+    .zone-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.82rem;
+    }
+    .zone-table th, .zone-table td {
+      text-align: left;
+      padding: 8px 8px;
+      border-bottom: 1px solid var(--border);
+      vertical-align: middle;
+    }
+    .zone-table th {
+      color: var(--muted);
+      background: #0b1220;
+      font-size: 0.74rem;
+      text-transform: uppercase;
+    }
+    .zone-table tbody tr { cursor: pointer; transition: background 0.12s ease; }
+    .zone-table tbody tr:hover { background: rgba(56, 189, 248, 0.08); }
+    .zone-table tbody tr.selected-row {
+      background: rgba(56, 189, 248, 0.16);
+      outline: 1px solid var(--blue);
+    }
+
+    /* Aspect-preserving inline table thumbnails so FACE_2 is never stretched or clipped */
+    .inline-crop-pair {
+      display: flex;
+      gap: 6px;
+      align-items: center;
+    }
+    .inline-crop-box {
+      position: relative;
+      width: 124px;
+      height: 96px;
+      border-radius: 7px;
+      overflow: hidden;
+      border: 1px solid var(--border);
+      background: #020617;
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .inline-crop-box:hover { border-color: var(--blue); }
+    .inline-crop-box img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      display: block;
+      image-rendering: auto;
+    }
+    .inline-crop-tag {
+      position: absolute;
+      bottom: 2px;
+      left: 2px;
+      background: rgba(2, 6, 23, 0.84);
+      color: #e2e8f0;
+      font-size: 0.6rem;
+      padding: 0 4px;
+      border-radius: 3px;
+      font-family: monospace;
+    }
+
+    .zone-badge {
+      display: inline-block;
+      padding: 2px 7px;
+      border-radius: 4px;
+      font-size: 0.7rem;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+    .zone-MATCH { background: var(--green-bg); color: var(--green); }
+    .zone-VARIANCE { background: var(--amber-bg); color: var(--amber); }
+
+    /* STICKY PINNED ZOOM INSPECTOR */
+    .sticky-zoom-panel {
+      position: sticky;
+      top: 14px;
+      border: 2px solid var(--blue);
+      background: #0b1324;
+      border-radius: 12px;
+      padding: 14px;
+    }
+
+    .zoom-controls-bar {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      background: var(--panel);
+      padding: 10px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      margin-bottom: 12px;
+    }
+
+    .zoom-controls-bar label { margin: 0 0 3px 0; font-size: 0.74rem; }
+
+    .zoom-slider-wrap {
+      grid-column: 1 / -1;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-family: monospace;
+      font-size: 0.85rem;
+    }
+    .zoom-slider-wrap input[type="range"] { flex: 1; }
+
+    .dual-zoom-viewports {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .zoom-pane {
+      background: #020617;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .zoom-pane-head {
+      padding: 7px 10px;
+      background: var(--panel);
+      border-bottom: 1px solid var(--border);
+      font-size: 0.8rem;
+      font-weight: 700;
+      display: flex;
+      justify-content: space-between;
+    }
+
+    .zoom-canvas {
+      width: 100%;
+      height: 380px;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: repeating-conic-gradient(#090d16 0% 25%, #0f172a 0% 50%) 50% / 18px 18px;
+      cursor: grab;
+      user-select: none;
+      touch-action: none;
+      position: relative;
+    }
+
+    .zoom-canvas.dragging { cursor: grabbing; }
+
+    /* Aspect-preserving main zoom image so full head/ears/chin remain visible at 100% */
+    .zoom-canvas img {
+      max-width: 94%;
+      max-height: 94%;
+      width: auto;
+      height: auto;
+      object-fit: contain;
+      image-rendering: -webkit-optimize-contrast;
+      transform-origin: center center;
+      will-change: transform;
+      pointer-events: none;
+    }
+
+    .zoom-hint-overlay {
+      position: absolute;
+      bottom: 6px;
+      right: 8px;
+      background: rgba(2, 6, 23, 0.75);
+      color: var(--muted);
+      font-size: 0.68rem;
+      padding: 2px 6px;
+      border-radius: 4px;
+      pointer-events: none;
+    }
+
+    .zoom-pane-foot {
+      padding: 6px 10px;
+      font-size: 0.72rem;
+      color: var(--muted);
+      background: var(--panel-alt);
+      border-top: 1px solid var(--border);
+    }
+
+    /* Fullscreen Lightbox Modal */
+    .modal-backdrop {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(2, 6, 23, 0.9);
+      z-index: 9999;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal-box {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px;
+      max-width: 92vw;
+      max-height: 92vh;
+      text-align: center;
+    }
+    .modal-pair-imgs {
+      display: flex;
+      gap: 16px;
+      justify-content: center;
+      flex-wrap: wrap;
+      margin-bottom: 10px;
+    }
+    .modal-pair-imgs img {
+      max-width: 42vw;
+      max-height: 72vh;
+      object-fit: contain;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+    }
+    .modal-close {
+      padding: 6px 16px;
+      border: 1px solid var(--border);
+      background: var(--panel-alt);
+      color: var(--text);
+      border-radius: 6px;
+      cursor: pointer;
+    }
+
+    /* Multi-Face & Master Selector Strip */
+    .face-selector-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+      gap: 12px;
+      margin-top: 10px;
+    }
+    .face-pick-card {
+      background: var(--panel-alt);
+      border: 2px solid var(--border);
+      border-radius: 10px;
+      padding: 8px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      align-items: center;
+      text-align: center;
+    }
+    .face-pick-card.is-master {
+      border-color: var(--blue);
+      background: rgba(56, 189, 248, 0.08);
+    }
+    .face-pick-card.is-excluded {
+      opacity: 0.45;
+      border-style: dashed;
+    }
+    .face-pick-card img {
+      width: 100%;
+      height: 110px;
+      object-fit: contain;
+      border-radius: 6px;
+      background: #020617;
+    }
+    .face-pick-controls {
+      display: flex;
+      justify-content: space-between;
+      width: 100%;
+      font-size: 0.74rem;
+      gap: 6px;
+    }
+    .face-pick-controls label {
+      margin: 0;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      cursor: pointer;
+      color: var(--text);
+    }
+    .master-prompt-banner {
+      background: var(--amber-bg);
+      border: 1px solid var(--amber);
+      color: #fde68a;
+      padding: 8px 12px;
+      border-radius: 8px;
+      font-size: 0.84rem;
+      margin-bottom: 10px;
+    }
+
+    /* Camera & Burst Modal */
+    .cam-btn-row {
+      display: flex;
+      gap: 6px;
+      margin-top: 6px;
+      flex-wrap: wrap;
+    }
+    /* Bolder Controls & Touch-Friendly Inputs */
+    input[type="checkbox"], input[type="radio"] {
+      width: 18px;
+      height: 18px;
+      accent-color: var(--blue);
+      cursor: pointer;
+    }
+    .badge-endpoint {
+      font-weight: 700;
+    }
+    .mode-tab {
+      font-size: 0.84rem;
+      padding: 9px 10px;
+    }
+    button.primary-btn {
+      font-size: 0.96rem;
+      font-weight: 700;
+      padding: 12px 16px;
+    }
+    button.secondary-btn {
+      font-weight: 700;
+      padding: 7px 12px;
+    }
+
+    /* Full-Page Blocked Server Processing Overlay */
+    .proc-overlay {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(2, 6, 23, 0.88);
+      backdrop-filter: blur(6px);
+      z-index: 10000;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+    .proc-overlay.open { display: flex; }
+    .proc-card {
+      width: 620px;
+      max-width: 96vw;
+      background: var(--panel);
+      border: 2px solid var(--blue);
+      border-radius: 14px;
+      padding: 18px;
+      box-shadow: 0 20px 60px rgba(0, 0, 0, 0.65);
+    }
+    .proc-head {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 12px;
+    }
+    .proc-spinner {
+      width: 28px;
+      height: 28px;
+      border: 3px solid rgba(56, 189, 248, 0.25);
+      border-top-color: var(--blue);
+      border-radius: 50%;
+      animation: spin360 0.8s linear infinite;
+      flex-shrink: 0;
+    }
+    @keyframes spin360 { to { transform: rotate(360deg); } }
+    .proc-log-console {
+      background: #020617;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px 12px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 0.76rem;
+      line-height: 1.55;
+      color: #cbd5e1;
+      height: 210px;
+      overflow-y: auto;
+      white-space: pre-wrap;
+    }
+
+    /* Mobile & Touch Responsiveness */
+    button, select, input[type="file"] {
+      min-height: 40px;
+      touch-action: manipulation;
+    }
+
+    @media (max-width: 768px) {
+      .container { padding: 10px 12px; }
+      header h1 { font-size: 1.02rem; }
+      .badge-endpoint { font-size: 0.7rem; padding: 4px 8px; }
+      .zone-table thead { display: none; }
+      .zone-table, .zone-table tbody, .zone-table tr, .zone-table td {
+        display: block;
+        width: 100% !important;
+      }
+      .zone-table tr {
+        border: 1px solid var(--border);
+        border-radius: 10px;
+        padding: 10px;
+        margin-bottom: 10px;
+        background: var(--panel-alt);
+      }
+      .zone-table td {
+        border-bottom: none;
+        padding: 4px 0;
+      }
+      .inline-crop-pair { justify-content: flex-start; }
+      .inline-crop-box { width: calc(50% - 4px); height: 104px; }
+      .dual-zoom-viewports { grid-template-columns: 1fr; }
+      .zoom-canvas { height: 240px; }
+      .sticky-zoom-panel { position: static; }
+    }
+
+    /* Inline Non-Overlay Camera Panel (prevents Android Chrome overlay/tapjacking blocks) */
+    .cam-inline-panel {
+      display: none;
+      margin-top: 12px;
+      background: var(--panel-alt);
+      border: 2px solid var(--blue);
+      border-radius: 12px;
+      padding: 10px;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .cam-inline-panel.open { display: flex; }
+    .cam-inline-panel.as-popup-overlay {
+      position: fixed;
+      inset: 0;
+      margin: 0;
+      z-index: 9998;
+      background: rgba(2, 6, 23, 0.94);
+      backdrop-filter: blur(6px);
+      border: none;
+      border-radius: 0;
+      padding: 14px;
+      justify-content: space-between;
+    }
+    .cam-inline-panel.as-popup-overlay .cam-stage {
+      height: auto;
+      flex: 1;
+      max-width: 780px;
+      margin: 0 auto;
+    }
+    .cam-inline-panel.as-popup-overlay .cam-header-bar,
+    .cam-inline-panel.as-popup-overlay .cam-footer-bar {
+      width: 100%;
+      max-width: 780px;
+      margin: 0 auto;
+    }
+    .cam-header-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+      flex-shrink: 0;
+    }
+    .cam-stage {
+      position: relative;
+      width: 100%;
+      height: 280px;
+      background: #020617;
+      border-radius: 10px;
+      overflow: hidden;
+      border: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    @media (max-width: 768px) {
+      .cam-stage { height: 240px; }
+    }
+    .cam-stage video {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+      background: #000;
+    }
+    .cam-footer-bar {
+      flex-shrink: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .cam-action-grid {
+      display: grid;
+      grid-template-columns: 1.5fr 1fr;
+      gap: 8px;
+    }
+    .cam-secondary-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 6px;
+    }
+    .burst-strip {
+      display: flex;
+      gap: 8px;
+      justify-content: flex-start;
+      overflow-x: auto;
+      padding-bottom: 4px;
+      -webkit-overflow-scrolling: touch;
+    }
+    .burst-thumb {
+      flex: 0 0 88px;
+      background: var(--panel-alt);
+      border: 2px solid var(--border);
+      border-radius: 8px;
+      padding: 4px;
+      font-size: 0.68rem;
+      text-align: center;
+      cursor: pointer;
+    }
+    .cam-guide-overlay {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .cam-guide-box {
+      width: 68%;
+      height: 76%;
+      border: 2px dashed rgba(56, 189, 248, 0.75);
+      border-radius: 18px;
+      box-shadow: 0 0 0 9999px rgba(2, 6, 23, 0.25);
+    }
+    .burst-thumb.best {
+      border-color: var(--green);
+      background: var(--green-bg);
+    }
+    .burst-thumb img {
+      width: 100%;
+      height: 68px;
+      object-fit: cover;
+      border-radius: 4px;
+      display: block;
+      margin-bottom: 3px;
+    }
+
+    details summary { cursor: pointer; color: var(--muted); font-size: 0.84rem; }
+    pre {
+      background: #020617;
+      padding: 12px;
+      border-radius: 8px;
+      overflow-x: auto;
+      font-size: 0.78rem;
+      color: #cbd5e1;
+      max-height: 340px;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1>KYC Identity Verification &amp; 29-Check Forensic Zoom Workbench</h1>
+      <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+        <span class="badge-endpoint" id="verifyStatusBadge" style="color: var(--muted);">Verify Status: Idle</span>
+        <span class="badge-endpoint" id="comprefaceStatusBadge" style="color: var(--muted);">CompreFace: Checking...</span>
+        <span class="badge-endpoint" id="endpointBadge">POST /single-image-audit</span>
+      </div>
+    </header>
+
+    <!-- Top Row: Upload Controls (with Mode Tab Switcher) + Plain-English Gist -->
+    <div class="top-grid">
+      <div class="card" style="margin-bottom: 0;">
+        <h2>1. Select Audit Mode &amp; Upload</h2>
+
+        <div class="mode-tabs">
+          <button type="button" class="mode-tab active" id="tabSingle" onclick="switchAuditMode('single')">
+            Single Combined Photo
+          </button>
+          <button type="button" class="mode-tab" id="tabDual" onclick="switchAuditMode('dual')">
+            Two Separate Files
+          </button>
+        </div>
+
+        <label for="apiUrl">KYC Engine Endpoint</label>
+        <input type="text" id="apiUrl" />
+
+        <!-- SINGLE COMBINED IMAGE INPUTS -->
+        <div id="singleModeFields">
+          <label for="imageInput">Combined Photo (ID + Selfie / Screen Capture)</label>
+          <input type="file" id="imageInput" accept="image/*" />
+          <div class="cam-btn-row">
+            <button type="button" class="secondary-btn" onclick="openCameraModal('single', 'environment')">
+              Use Camera (Smart Burst)
+            </button>
+          </div>
+
+          <label for="orderMode">Comparison Mode</label>
+          <select id="orderMode">
+            <option value="auto_graph" selected>All-Pairs Identity Graph (Recommended)</option>
+            <option value="left_to_right">Left-to-Right Spatial Order</option>
+            <option value="largest_is_selfie">Largest Face as Selfie Anchor</option>
+          </select>
+
+          <div class="preview-box" id="inputPreview">
+            <span style="color: var(--muted); font-size: 0.82rem;">Combined Photo Preview</span>
+          </div>
+        </div>
+
+        <!-- TWO SEPARATE IMAGES INPUTS -->
+        <div id="dualModeFields" style="display: none;">
+          <label for="refImageInput">1. Reference ID / Document Photo</label>
+          <input type="file" id="refImageInput" accept="image/*" />
+          <div class="cam-btn-row">
+            <button type="button" class="secondary-btn" onclick="openCameraModal('ref', 'environment')">
+              Camera (ID / Back)
+            </button>
+          </div>
+
+          <label for="probeImageInput">2. Live Selfie / Probe Photo</label>
+          <input type="file" id="probeImageInput" accept="image/*" />
+          <div class="cam-btn-row">
+            <button type="button" class="secondary-btn" onclick="openCameraModal('probe', 'user')">
+              Camera (Selfie / Front)
+            </button>
+          </div>
+
+          <div class="dual-preview-row">
+            <div class="preview-box" id="refPreview" style="min-height: 110px;">
+              <span style="color: var(--muted); font-size: 0.75rem;">Reference ID</span>
+            </div>
+            <div class="preview-box" id="probePreview" style="min-height: 110px;">
+              <span style="color: var(--muted); font-size: 0.75rem;">Probe Selfie</span>
+            </div>
+          </div>
+        </div>
+
+        <label for="targetResolution">Crop &amp; Enhancement Resolution</label>
+        <select id="targetResolution">
+          <option value="auto" selected>Auto — Smart Viewable (Recommended)</option>
+          <option value="skip">Skip Upscale — Native Res + Color Grade Only</option>
+          <option value="240">240px — Compact</option>
+          <option value="360">360px — Balanced</option>
+          <option value="460">460px — High-Res</option>
+          <option value="640">640px — Ultra</option>
+        </select>
+
+        <label for="comprefaceKey">CompreFace API Key (Optional)</label>
+        <input type="text" id="comprefaceKey" placeholder="Uses server default if blank" />
+
+        <button class="primary-btn" id="analyzeBtn" disabled>Step 1: Identify Faces</button>
+        <div id="verifyInlineStatus" style="margin-top:8px; font-size:0.78rem; color:var(--muted); min-height:18px;"></div>
+
+        <!-- Inline Non-Overlay Camera & Smart Burst Panel (Android/iOS/Desktop Safe) -->
+        <div class="cam-inline-panel" id="cameraPanel">
+          <div class="cam-header-bar">
+            <strong id="camModalTitle" style="font-size:0.86rem;">Smart Burst Camera</strong>
+            <div style="display:flex; gap:6px; flex-wrap:wrap; align-items:center;">
+              <select id="camDeviceSelect" onchange="switchSelectedCamera()" style="width:auto; min-height:34px; padding:4px 8px; font-size:0.74rem; display:none;"></select>
+              <button type="button" class="secondary-btn" id="camTorchBtn" style="display:none;" onclick="toggleCameraTorch()">Torch</button>
+              <button type="button" class="secondary-btn" onclick="flipCameraFacing()">Flip Cam</button>
+              <button type="button" class="secondary-btn" onclick="closeCameraModal()">Close</button>
+            </div>
+          </div>
+
+          <div id="camFallbackNotice" class="master-prompt-banner" style="display:none; text-align:left; margin-bottom:0;"></div>
+
+          <div class="cam-stage" id="camStageWrap">
+            <video id="cameraVideo" autoplay playsinline muted></video>
+            <div class="cam-guide-overlay"><div class="cam-guide-box"></div></div>
+            <div id="camLiveQuality" style="position:absolute; top:8px; left:8px; background:rgba(2,6,23,0.82); padding:4px 9px; border-radius:6px; font-size:0.72rem; color:#e2e8f0; border:1px solid var(--border);">
+              Ready
+            </div>
+          </div>
+          <canvas id="cameraCanvas" style="display:none;"></canvas>
+
+          <div class="cam-footer-bar">
+            <div id="camZoomWrap" style="display:none; align-items:center; gap:8px; justify-content:center; font-size:0.76rem;">
+              <span>Zoom:</span>
+              <input type="range" id="camZoomSlider" min="1" max="3" step="0.1" value="1" oninput="onCameraZoomChange()" style="flex:1; max-width:220px;" />
+              <span id="camZoomLabel">1.0x</span>
+            </div>
+
+            <div class="cam-action-grid">
+              <button type="button" class="primary-btn" id="burstCaptureBtn" style="margin-top:0; font-size:0.84rem;" onclick="captureBurstFrames()">
+                Smart Burst (5 Frames)
+              </button>
+              <button type="button" class="secondary-btn" id="singleSnapBtn" style="font-size:0.84rem;" onclick="captureSingleFrame()">
+                Quick Snap
+              </button>
+            </div>
+
+            <div class="cam-secondary-grid">
+              <button type="button" class="secondary-btn" onclick="triggerNativeMobileCam('environment')">
+                Native Back Cam
+              </button>
+              <button type="button" class="secondary-btn" onclick="triggerNativeMobileCam('user')">
+                Native Front Cam
+              </button>
+            </div>
+
+            <input type="file" id="nativeBackCamInput" accept="image/*" capture="environment" style="display:none;" />
+            <input type="file" id="nativeFrontCamInput" accept="image/*" capture="user" style="display:none;" />
+
+            <div id="camStatusText" style="font-size:0.76rem; color:var(--muted); text-align:center;"></div>
+            <div class="burst-strip" id="burstStrip"></div>
+          </div>
+        </div>
+      </div>
+
+      <div>
+        <div class="card" id="placeholderCard" style="margin-bottom: 0;">
+          <p style="color: var(--muted); margin: 0;">
+            Switch between <strong>Single Combined Photo</strong> (one screen capture containing both faces) or <strong>Two Separate Files</strong> (ID card + live selfie). Both modes deliver a <strong>plain-English summary</strong> at the top, a <strong>12-zone facial breakdown</strong>, and a <strong>synchronized zoom &amp; pan viewer</strong>.
+          </p>
+        </div>
+
+        <div id="decisionBanner" class="decision-banner" style="display: none;">
+          <div class="gist-grid">
+            <div>
+              <div class="decision-badge-row">
+                <span id="decisionPill" class="status-pill">AUDIT DECISION</span>
+                <span id="auditMeta" style="font-size: 0.78rem; color: var(--muted);"></span>
+              </div>
+              <div class="gist-headline" id="gistHeadline"></div>
+              <div class="gist-simple-text" id="gistSimpleText"></div>
+              <ul class="gist-bullets" id="gistBullets"></ul>
+              <div id="topDiscrepancyPointers" style="display:none; margin-top:8px;"></div>
+            </div>
+
+            <div class="screen-map-box" id="screenMapBox" style="display: none;">
+              <img id="screenMapImg" src="" alt="Detected faces map" />
+              <div class="screen-map-caption">Detected Faces Map</div>
+            </div>
+          </div>
+
+          <div class="tech-kpi-strip">
+            <div class="kpi">
+              <div class="kpi-label">Fused Biometric Score</div>
+              <div class="kpi-val" id="kpiUnifiedScore">-</div>
+            </div>
+            <div class="kpi">
+              <div class="kpi-label">Match Confidence</div>
+              <div class="kpi-val" id="kpiMatchPct">-</div>
+            </div>
+            <div class="kpi">
+              <div class="kpi-label">Faces / Pairs</div>
+              <div class="kpi-val" id="kpiCounts">-</div>
+            </div>
+            <div class="kpi">
+              <div class="kpi-label">Auto-Rotate / Time</div>
+              <div class="kpi-val" id="kpiRotTime">-</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Multi-Face Picker & Master Selector (Shown after Step 1: Identify Faces) -->
+    <div class="card" id="faceSelectorCard" style="display: none;">
+      <h2>
+        <span>Step 2: Select Master Image &amp; Faces to Compare (2+ Allowed)</span>
+        <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+          <button type="button" class="secondary-btn" id="swapDualMasterBtn" style="display:none;" onclick="swapDualMasterImages()">
+            Swap Master (Ref ↔ Probe)
+          </button>
+          <button type="button" class="primary-btn" id="applyMasterBtn" style="width:auto; margin-top:0; padding:8px 16px;" onclick="rerunWithMasterSelection()">
+            Proceed with Comparison →
+          </button>
+        </div>
+      </h2>
+      <div id="masterPromptBanner" class="master-prompt-banner" style="display: none;"></div>
+      <div class="face-selector-grid" id="faceSelectorGrid"></div>
+    </div>
+
+    <!-- Split-Screen Section: 12-Zone Table (Left) + Pinned Synchronized Zoom Inspector (Right) -->
+    <div class="validation-split" id="validationSplitSection" style="display: none;">
+      <div class="card" style="margin-bottom: 0;">
+        <h2>
+          <span>2. 29-Check Facial Comparison Breakdown</span>
+          <span style="font-size: 0.78rem; color: var(--blue);">Click any row to inspect in zoom panel →</span>
+        </h2>
+
+        <div class="pair-tabs" id="pairTabs"></div>
+        <div class="pair-summary-bar" id="activePairSummary"></div>
+        <div class="pair-summary-bar" id="discrepancyCalloutBox" style="display:none; font-size:0.8rem;"></div>
+        <div class="pair-summary-bar" id="comprefaceCaptureBox" style="display:none; font-size:0.78rem;"></div>
+
+        <table class="zone-table">
+          <thead>
+            <tr>
+              <th style="width: 266px;">Enhanced Crops</th>
+              <th style="width: 165px;">Facial Feature</th>
+              <th style="width: 125px;">Result</th>
+              <th>Plain-English Finding &amp; Technical Metric</th>
+            </tr>
+          </thead>
+          <tbody id="fiswgTableBody"></tbody>
+        </table>
+      </div>
+
+      <!-- Right: Sticky Live Side-by-Side Zoom Comparator -->
+      <div class="sticky-zoom-panel">
+        <h2 style="margin: 0 0 10px 0; font-size: 0.98rem; display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap;">
+          <span>3. Side-by-Side Zoom &amp; Pan Comparator</span>
+          <div style="display: flex; gap: 6px;">
+            <button type="button" class="secondary-btn" onclick="resetZoomAndPan()">Reset (100%)</button>
+            <button type="button" class="secondary-btn" onclick="openFullscreenCompare()">Fullscreen</button>
+          </div>
+        </h2>
+
+        <div class="zoom-controls-bar">
+          <div>
+            <label for="selectFaceA">Left Pane Face</label>
+            <select id="selectFaceA" onchange="renderZoomStage()"></select>
+          </div>
+          <div>
+            <label for="selectFaceB">Right Pane Face</label>
+            <select id="selectFaceB" onchange="renderZoomStage()"></select>
+          </div>
+          <div>
+            <label for="selectZoneView">Facial Area</label>
+            <select id="selectZoneView" onchange="onZoneViewChanged()">
+              <option value="enhanced_full" selected>12. Full Head &amp; Face (Enhanced)</option>
+              <option value="raw_full">Full Head &amp; Face (Original Raw)</option>
+              <option value="landmark_mesh">10. 106-Point Landmark Mesh</option>
+              <option value="eyes">1-2. Eyes, Eyelids &amp; Eyebrows</option>
+              <option value="nose">3. Nose Bridge &amp; Nostrils</option>
+              <option value="ears_pair">4. Both Ears (L &amp; R Strip)</option>
+              <option value="left_ear">4A. Left Ear &amp; Temple</option>
+              <option value="right_ear">4B. Right Ear &amp; Temple</option>
+              <option value="left_cheek">5. Left Cheekbone Contour</option>
+              <option value="right_cheek">6. Right Cheek Skin &amp; Marks</option>
+              <option value="lips">7-8. Lips, Cupid's Bow &amp; Mouth</option>
+              <option value="jaw_chin">9. Jawline &amp; Chin Geometry</option>
+              <option value="forehead">11. Forehead &amp; Hairline</option>
+            </select>
+          </div>
+          <div>
+            <label for="imageModeToggle">Image Filter View</label>
+            <select id="imageModeToggle" onchange="toggleRawVsEnhanced()">
+              <option value="enhanced" selected>Screen &amp; Glare Enhanced</option>
+              <option value="raw">Original Unedited Camera Crop</option>
+            </select>
+          </div>
+          <div class="zoom-slider-wrap">
+            <span>Zoom:</span>
+            <input type="range" id="zoomSlider" min="100" max="500" step="5" value="100" oninput="onSliderZoomInput()" />
+            <span id="zoomPctLabel" style="min-width: 44px; text-align: right;">100%</span>
+          </div>
+        </div>
+
+        <div class="dual-zoom-viewports">
+          <div class="zoom-pane">
+            <div class="zoom-pane-head">
+              <span id="paneATitle">FACE_1</span>
+              <span id="paneAMeta" style="font-weight: 400; color: var(--muted);"></span>
+            </div>
+            <div class="zoom-canvas" id="canvasA">
+              <img id="paneAImg" src="" alt="Face A Zoom" draggable="false" />
+              <span class="zoom-hint-overlay">Wheel: Zoom • Drag: Sync Pan</span>
+            </div>
+            <div class="zoom-pane-foot" id="paneAFooter">-</div>
+          </div>
+
+          <div class="zoom-pane">
+            <div class="zoom-pane-head">
+              <span id="paneBTitle">FACE_2</span>
+              <span id="paneBMeta" style="font-weight: 400; color: var(--muted);"></span>
+            </div>
+            <div class="zoom-canvas" id="canvasB">
+              <img id="paneBImg" src="" alt="Face B Zoom" draggable="false" />
+              <span class="zoom-hint-overlay">Dbl-Click: Fullscreen</span>
+            </div>
+            <div class="zoom-pane-foot" id="paneBFooter">-</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Raw JSON Inspector for Technical Audits -->
+    <div class="card" id="rawJsonCard" style="display: none; margin-top: 18px;">
+      <details>
+        <summary>Technical Audit Telemetry (Raw JSON Payload)</summary>
+        <pre id="rawJsonOutput"></pre>
+      </details>
+    </div>
+  </div>
+
+  <!-- Full-Page Blocked Server Processing & Live Log Overlay -->
+  <div class="proc-overlay" id="processingOverlay" aria-busy="true" aria-live="polite">
+    <div class="proc-card">
+      <div class="proc-head">
+        <div class="proc-spinner"></div>
+        <div style="flex:1;">
+          <div id="procStageTitle" style="font-weight:800; font-size:1rem; color:#fff;">Starting Biometric &amp; Forensic Pipeline...</div>
+          <div id="procElapsed" style="font-size:0.78rem; color:var(--blue); font-family:monospace;">Elapsed: 0.0s</div>
+        </div>
+        <button type="button" class="secondary-btn" onclick="cancelActiveTask()" style="border-color:var(--red); color:var(--red);">
+          Cancel Task
+        </button>
+      </div>
+      <div class="proc-log-console" id="serverLogConsole">Connecting to KYC engine...</div>
+    </div>
+  </div>
+
+  <!-- Fullscreen Side-by-Side Lightbox -->
+  <div class="modal-backdrop" id="zoomModal" onclick="if(event.target.id==='zoomModal') this.classList.remove('open')">
+    <div class="modal-box">
+      <div class="modal-pair-imgs">
+        <img id="modalImgA" src="" alt="Left Zoom" />
+        <img id="modalImgB" src="" alt="Right Zoom" />
+      </div>
+      <div id="modalCaption" style="margin-bottom: 10px; font-size: 0.9rem;"></div>
+      <button class="modal-close" onclick="document.getElementById('zoomModal').classList.remove('open')">Close Fullscreen</button>
+    </div>
+  </div>
+
+  <script>
+    const baseOrigin = window.location.protocol.startsWith("http")
+      ? window.location.origin
+      : "https://localhost:8001";
+
+    let currentMode = "single";
+    let auditData = null;
+    let activePairIndex = 0;
+    let allDetectedFaces = [];
+    let pendingMasterFaceId = "";
+    let pendingSelectedFaceIds = [];
+    let pendingDualRefFaceId = "";
+    let pendingDualProbeFaceId = "";
+    let isTaskRunning = false;
+    let hasActiveSessionData = false;
+    let activeJobId = "";
+    let activeAbortController = null;
+    let historyGuardPushed = false;
+
+    function markSessionDirty() {
+      hasActiveSessionData = true;
+      if (!historyGuardPushed && window.history && window.history.pushState) {
+        try {
+          window.history.pushState({ kycGuard: true }, "");
+          historyGuardPushed = true;
+        } catch {}
+      }
+    }
+
+    function cleanupActiveResources(sendCancelBeacon = false) {
+      if (activeAbortController) {
+        try { activeAbortController.abort(); } catch {}
+        activeAbortController = null;
+      }
+      if (sendCancelBeacon && activeJobId && navigator.sendBeacon) {
+        try { navigator.sendBeacon(`${baseOrigin}/cancel-job/${encodeURIComponent(activeJobId)}`); } catch {}
+      }
+      isTaskRunning = false;
+      activeJobId = "";
+      stopCameraStream();
+    }
+
+    function cancelActiveTask() {
+      const jid = activeJobId;
+      cleanupActiveResources(false);
+      if (jid) {
+        fetch(`${baseOrigin}/cancel-job/${encodeURIComponent(jid)}`, { method: "POST" }).catch(() => {});
+      }
+      document.getElementById("processingOverlay").classList.remove("open");
+      setVerifyStatus("Cancelled by user", "var(--amber)");
+    }
+
+    window.addEventListener("beforeunload", (e) => {
+      if (isTaskRunning || hasActiveSessionData) {
+        e.preventDefault();
+        e.returnValue = "";
+      }
+    });
+
+    window.addEventListener("pagehide", () => {
+      cleanupActiveResources(isTaskRunning);
+    });
+
+    window.addEventListener("popstate", () => {
+      if (isTaskRunning || hasActiveSessionData) {
+        const msg = isTaskRunning
+          ? "A biometric verification task is currently running. Stop the task and leave this page?"
+          : "You have active faces/comparison results loaded. Leave and discard current results?";
+        if (!window.confirm(msg)) {
+          try { window.history.pushState({ kycGuard: true }, ""); } catch {}
+          return;
+        }
+        hasActiveSessionData = false;
+        historyGuardPushed = false;
+        cleanupActiveResources(true);
+      }
+    });
+
+    const imageInput = document.getElementById("imageInput");
+    const refImageInput = document.getElementById("refImageInput");
+    const probeImageInput = document.getElementById("probeImageInput");
+    const analyzeBtn = document.getElementById("analyzeBtn");
+
+    function switchAuditMode(mode) {
+      currentMode = mode;
+      document.getElementById("tabSingle").classList.toggle("active", mode === "single");
+      document.getElementById("tabDual").classList.toggle("active", mode === "dual");
+
+      document.getElementById("singleModeFields").style.display = mode === "single" ? "block" : "none";
+      document.getElementById("dualModeFields").style.display = mode === "dual" ? "block" : "none";
+
+      const route = mode === "single" ? "/single-image-audit" : "/full-kyc-audit";
+      const fullUrl = `${baseOrigin}${route}`;
+      document.getElementById("apiUrl").value = fullUrl;
+      document.getElementById("endpointBadge").textContent = `POST ${fullUrl}`;
+
+      refreshAnalyzeButtonState();
+    }
+
+    function refreshAnalyzeButtonState() {
+      if (currentMode === "single") {
+        analyzeBtn.disabled = !imageInput.files[0];
+      } else {
+        analyzeBtn.disabled = !(refImageInput.files[0] && probeImageInput.files[0]);
+      }
+    }
+
+    switchAuditMode("single");
+
+    function bindPreview(inputEl, boxEl) {
+      inputEl.addEventListener("change", () => {
+        const file = inputEl.files[0];
+        if (file) {
+          markSessionDirty();
+          const reader = new FileReader();
+          reader.onload = (e) => {
+            boxEl.innerHTML = `<img src="${e.target.result}" alt="Preview" />`;
+          };
+          reader.readAsDataURL(file);
+        }
+        refreshAnalyzeButtonState();
+      });
+    }
+
+    bindPreview(imageInput, document.getElementById("inputPreview"));
+    bindPreview(refImageInput, document.getElementById("refPreview"));
+    bindPreview(probeImageInput, document.getElementById("probePreview"));
+
+    // Synchronized Zoom & Pan State
+    const zoomState = {
+      scale: 1.0,
+      panX: 0,
+      panY: 0,
+      isDragging: false,
+      startX: 0,
+      startY: 0
+    };
+
+    const MIN_SCALE = 1.0;
+    const MAX_SCALE = 5.0;
+
+    function updateTransformUI() {
+      const pct = Math.round(zoomState.scale * 100);
+      document.getElementById("zoomSlider").value = pct;
+      document.getElementById("zoomPctLabel").textContent = `${pct}%`;
+
+      const transformStr = `translate(${zoomState.panX}px, ${zoomState.panY}px) scale(${zoomState.scale})`;
+      document.getElementById("paneAImg").style.transform = transformStr;
+      document.getElementById("paneBImg").style.transform = transformStr;
+    }
+
+    function onSliderZoomInput() {
+      const pct = parseInt(document.getElementById("zoomSlider").value, 10) || 100;
+      zoomState.scale = Math.min(MAX_SCALE, Math.max(MIN_SCALE, pct / 100.0));
+      if (zoomState.scale === 1.0) {
+        zoomState.panX = 0;
+        zoomState.panY = 0;
+      }
+      updateTransformUI();
+    }
+
+    function resetZoomAndPan() {
+      zoomState.scale = 1.0;
+      zoomState.panX = 0;
+      zoomState.panY = 0;
+      updateTransformUI();
+    }
+
+    function resetPanAndRender() {
+      zoomState.panX = 0;
+      zoomState.panY = 0;
+      renderZoomStage();
+    }
+
+    function initSynchronizedViewport(canvasEl) {
+      canvasEl.addEventListener(
+        "wheel",
+        (e) => {
+          e.preventDefault();
+          const rect = canvasEl.getBoundingClientRect();
+          const cursorOffsetX = e.clientX - (rect.left + rect.width / 2);
+          const cursorOffsetY = e.clientY - (rect.top + rect.height / 2);
+
+          const prevScale = zoomState.scale;
+          const zoomFactor = e.deltaY < 0 ? 1.12 : 1 / 1.12;
+          const nextScale = Math.min(MAX_SCALE, Math.max(MIN_SCALE, prevScale * zoomFactor));
+
+          if (nextScale === prevScale) return;
+
+          if (nextScale <= 1.01) {
+            zoomState.scale = 1.0;
+            zoomState.panX = 0;
+            zoomState.panY = 0;
+          } else {
+            const ratio = nextScale / prevScale;
+            zoomState.panX = cursorOffsetX - (cursorOffsetX - zoomState.panX) * ratio;
+            zoomState.panY = cursorOffsetY - (cursorOffsetY - zoomState.panY) * ratio;
+            zoomState.scale = nextScale;
+          }
+          updateTransformUI();
+        },
+        { passive: false }
+      );
+
+      canvasEl.addEventListener("pointerdown", (e) => {
+        if (e.button !== 0) return;
+        zoomState.isDragging = true;
+        zoomState.startX = e.clientX - zoomState.panX;
+        zoomState.startY = e.clientY - zoomState.panY;
+        canvasEl.classList.add("dragging");
+        canvasEl.setPointerCapture(e.pointerId);
+      });
+
+      canvasEl.addEventListener("pointermove", (e) => {
+        if (!zoomState.isDragging) return;
+        zoomState.panX = e.clientX - zoomState.startX;
+        zoomState.panY = e.clientY - zoomState.startY;
+        updateTransformUI();
+      });
+
+      const stopDrag = (e) => {
+        if (!zoomState.isDragging) return;
+        zoomState.isDragging = false;
+        canvasEl.classList.remove("dragging");
+        if (e.pointerId !== undefined && canvasEl.hasPointerCapture(e.pointerId)) {
+          canvasEl.releasePointerCapture(e.pointerId);
+        }
+      };
+
+      canvasEl.addEventListener("pointerup", stopDrag);
+      canvasEl.addEventListener("pointercancel", stopDrag);
+      canvasEl.addEventListener("dblclick", () => openFullscreenCompare());
+
+      // Two-finger pinch-to-zoom for mobile touchscreens
+      let pinchStartDist = 0;
+      let pinchStartScale = 1.0;
+      canvasEl.addEventListener("touchstart", (e) => {
+        if (e.touches.length === 2) {
+          const dx = e.touches[0].clientX - e.touches[1].clientX;
+          const dy = e.touches[0].clientY - e.touches[1].clientY;
+          pinchStartDist = Math.hypot(dx, dy);
+          pinchStartScale = zoomState.scale;
+        }
+      }, { passive: true });
+      canvasEl.addEventListener("touchmove", (e) => {
+        if (e.touches.length === 2 && pinchStartDist > 0) {
+          e.preventDefault();
+          const dx = e.touches[0].clientX - e.touches[1].clientX;
+          const dy = e.touches[0].clientY - e.touches[1].clientY;
+          const dist = Math.hypot(dx, dy);
+          zoomState.scale = Math.min(MAX_SCALE, Math.max(MIN_SCALE, pinchStartScale * (dist / pinchStartDist)));
+          updateTransformUI();
+        }
+      }, { passive: false });
+    }
+
+    initSynchronizedViewport(document.getElementById("canvasA"));
+    initSynchronizedViewport(document.getElementById("canvasB"));
+
+    function setVerifyStatus(text, colorVar) {
+      const badge = document.getElementById("verifyStatusBadge");
+      const inline = document.getElementById("verifyInlineStatus");
+      if (badge) {
+        badge.textContent = `Verify Status: ${text}`;
+        badge.style.color = colorVar || "var(--muted)";
+        badge.style.borderColor = colorVar || "var(--border)";
+      }
+      if (inline) {
+        inline.textContent = text;
+        inline.style.color = colorVar || "var(--muted)";
+      }
+    }
+
+    function setSelectionControlsDisabled(disabled) {
+      const applyBtn = document.getElementById("applyMasterBtn");
+      if (applyBtn) {
+        applyBtn.disabled = disabled;
+        applyBtn.textContent = disabled ? "Comparing Selected..." : "Proceed with Comparison →";
+      }
+      document.querySelectorAll(".face-include-cb, input[name='masterFaceRadio'], input[name='dualRefRadio'], input[name='dualProbeRadio']").forEach((el) => {
+        el.disabled = disabled;
+      });
+    }
+
+    async function identifyFacesFirst() {
+      const jobId = `job_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
+      const formData = new FormData();
+      formData.append("mode", currentMode);
+      formData.append("job_id", jobId);
+      formData.append("target_resolution", document.getElementById("targetResolution").value);
+
+      if (currentMode === "single") {
+        const file = imageInput.files[0];
+        if (!file) return;
+        formData.append("combined_image", file);
+        formData.append("order_mode", document.getElementById("orderMode").value);
+      } else {
+        const refFile = refImageInput.files[0];
+        const probeFile = probeImageInput.files[0];
+        if (!refFile || !probeFile) return;
+        formData.append("reference_image", refFile);
+        formData.append("probe_image", probeFile);
+      }
+
+      activeJobId = jobId;
+      isTaskRunning = true;
+      activeAbortController = new AbortController();
+      markSessionDirty();
+
+      analyzeBtn.disabled = true;
+      analyzeBtn.textContent = "Step 1: Identifying Faces...";
+      setSelectionControlsDisabled(true);
+      setVerifyStatus("Step 1: Identifying faces...", "var(--blue)");
+
+      const overlay = document.getElementById("processingOverlay");
+      const stageTitle = document.getElementById("procStageTitle");
+      const elapsedEl = document.getElementById("procElapsed");
+      const logConsole = document.getElementById("serverLogConsole");
+      const tStart = performance.now();
+      logConsole.textContent = `[client] Uploading photo(s) to identify all faces...\n`;
+      stageTitle.textContent = "Step 1: Identifying All Faces...";
+      overlay.classList.add("open");
+
+      const pollTimer = setInterval(async () => {
+        elapsedEl.textContent = `Elapsed: ${((performance.now() - tStart) / 1000).toFixed(1)}s`;
+        try {
+          const pRes = await fetch(`${baseOrigin}/audit-progress/${jobId}`);
+          if (pRes.ok) {
+            const prog = await pRes.json();
+            if (prog.stage) stageTitle.textContent = `Server Stage: ${prog.stage}`;
+            if (prog.logs && prog.logs.length) {
+              logConsole.textContent = prog.logs.join("\n");
+              logConsole.scrollTop = logConsole.scrollHeight;
+            }
+          }
+        } catch {}
+      }, 280);
+
+      try {
+        const resp = await fetch(`${baseOrigin}/detect-faces`, {
+          method: "POST",
+          body: formData,
+          signal: activeAbortController.signal,
+        });
+        if (!resp.ok) throw new Error(`HTTP ${resp.status}: ${await resp.text()}`);
+        const det = await resp.json();
+
+        pendingMasterFaceId = "";
+        pendingSelectedFaceIds = [];
+        pendingDualRefFaceId = "";
+        pendingDualProbeFaceId = "";
+
+        if (det.annotated_screen_base64) {
+          document.getElementById("placeholderCard").style.display = "none";
+          document.getElementById("decisionBanner").style.display = "block";
+          document.getElementById("decisionBanner").className = "decision-banner";
+          document.getElementById("decisionPill").textContent = "STEP 1 COMPLETE";
+          document.getElementById("auditMeta").textContent = "Waiting for face selection";
+          document.getElementById("gistHeadline").textContent = `Identified ${det.total_faces} Face(s) — Select Faces & Master Below`;
+          document.getElementById("gistSimpleText").textContent = "Review the detected faces below, choose which face is the Master reference, and click \"Proceed with Comparison →\".";
+          document.getElementById("gistBullets").innerHTML = "";
+          document.getElementById("topDiscrepancyPointers").style.display = "none";
+          document.getElementById("screenMapBox").style.display = "block";
+          document.getElementById("screenMapImg").src = `data:image/jpeg;base64,${det.annotated_screen_base64}`;
+        }
+
+        if (currentMode === "single") {
+          allDetectedFaces = det.faces || [];
+          auditData = { detected_faces: allDetectedFaces };
+          renderFaceSelectorCard(allDetectedFaces);
+          if (allDetectedFaces.length < 2) {
+            setVerifyStatus(`Only ${allDetectedFaces.length} face found (need 2+)`, "var(--red)");
+            alert(`Found only ${allDetectedFaces.length} face(s). Need at least 2 faces to compare.`);
+          } else {
+            setVerifyStatus(`Found ${allDetectedFaces.length} faces — Select Master & Proceed`, "var(--amber)");
+            document.getElementById("faceSelectorCard").scrollIntoView({ behavior: "smooth", block: "nearest" });
+          }
+        } else {
+          const refF = det.ref_faces || [];
+          const probeF = det.probe_faces || [];
+          auditData = { graph_summary: { available_ref_faces: refF, available_probe_faces: probeF } };
+          renderFaceSelectorCard([]);
+          if (!refF.length || !probeF.length) {
+            setVerifyStatus("Missing face in Reference or Probe", "var(--red)");
+            alert(`Found ${refF.length} face(s) in Reference and ${probeF.length} in Probe. Both need at least 1 face.`);
+          } else {
+            setVerifyStatus(`Found ${refF.length} Ref & ${probeF.length} Probe — Select & Proceed`, "var(--amber)");
+            document.getElementById("faceSelectorCard").scrollIntoView({ behavior: "smooth", block: "nearest" });
+          }
+        }
+      } catch (err) {
+        if (err.name === "AbortError") return;
+        setVerifyStatus(`Detect Failed (${err.message})`, "var(--red)");
+        alert("Face Identification Failed:\n" + err.message);
+      } finally {
+        clearInterval(pollTimer);
+        isTaskRunning = false;
+        activeJobId = "";
+        activeAbortController = null;
+        overlay.classList.remove("open");
+        analyzeBtn.textContent = "Step 1: Identify Faces";
+        setSelectionControlsDisabled(false);
+        refreshAnalyzeButtonState();
+      }
+    }
+
+    async function runAuditRequest(masterFaceId = "", selectedFaceIds = [], dualRefId = "", dualProbeId = "") {
+      const jobId = `job_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
+      const formData = new FormData();
+      formData.append("compreface_api_key", document.getElementById("comprefaceKey").value.trim());
+      formData.append("include_crop_previews", "true");
+      formData.append("job_id", jobId);
+      formData.append("target_resolution", document.getElementById("targetResolution").value);
+
+      if (currentMode === "single") {
+        const file = imageInput.files[0];
+        if (!file) return;
+        formData.append("combined_image", file);
+        formData.append("order_mode", document.getElementById("orderMode").value);
+        if (masterFaceId) formData.append("master_face_id", masterFaceId);
+        if (selectedFaceIds.length >= 2) formData.append("selected_face_ids", selectedFaceIds.join(","));
+      } else {
+        const refFile = refImageInput.files[0];
+        const probeFile = probeImageInput.files[0];
+        if (!refFile || !probeFile) return;
+        formData.append("reference_image", refFile);
+        formData.append("probe_image", probeFile);
+        if (dualRefId) formData.append("selected_ref_face_id", dualRefId);
+        if (dualProbeId) formData.append("selected_probe_face_id", dualProbeId);
+      }
+
+      activeJobId = jobId;
+      isTaskRunning = true;
+      activeAbortController = new AbortController();
+      markSessionDirty();
+
+      activeJobId = jobId;
+      isTaskRunning = true;
+      activeAbortController = new AbortController();
+      markSessionDirty();
+
+      analyzeBtn.disabled = true;
+      analyzeBtn.textContent = "Enhancing & Comparing 28 Facial Checks...";
+      setSelectionControlsDisabled(true);
+      setVerifyStatus("Running (AdaFace + CompreFace + 28 Checks)...", "var(--blue)");
+
+      const overlay = document.getElementById("processingOverlay");
+      const stageTitle = document.getElementById("procStageTitle");
+      const elapsedEl = document.getElementById("procElapsed");
+      const logConsole = document.getElementById("serverLogConsole");
+      const tStart = performance.now();
+      logConsole.textContent = `[client] Uploading image(s) to ${document.getElementById("apiUrl").value.trim()}...\n`;
+      stageTitle.textContent = "Uploading & Initializing Pipeline...";
+      overlay.classList.add("open");
+
+      const pollTimer = setInterval(async () => {
+        const sec = ((performance.now() - tStart) / 1000).toFixed(1);
+        elapsedEl.textContent = `Elapsed: ${sec}s`;
+        try {
+          const pRes = await fetch(`${baseOrigin}/audit-progress/${jobId}`);
+          if (pRes.ok) {
+            const prog = await pRes.json();
+            if (prog.stage) stageTitle.textContent = `Server Stage: ${prog.stage}`;
+            if (prog.logs && prog.logs.length) {
+              logConsole.textContent = prog.logs.join("\n");
+              logConsole.scrollTop = logConsole.scrollHeight;
+            }
+          }
+        } catch {}
+      }, 300);
+
+      try {
+        const endpoint = document.getElementById("apiUrl").value.trim();
+        const response = await fetch(endpoint, {
+          method: "POST",
+          body: formData,
+          signal: activeAbortController.signal,
+        });
+        if (!response.ok) {
+          throw new Error(`HTTP ${response.status}: ${await response.text()}`);
+        }
+        auditData = await response.json();
+        activePairIndex = 0;
+        zoomState.panX = 0;
+        zoomState.panY = 0;
+        if (!masterFaceId && selectedFaceIds.length === 0 && !dualRefId && !dualProbeId) {
+          allDetectedFaces = auditData.detected_faces || [];
+        }
+        pendingMasterFaceId = masterFaceId;
+        pendingSelectedFaceIds = selectedFaceIds;
+        pendingDualRefFaceId = dualRefId;
+        pendingDualProbeFaceId = dualProbeId;
+        renderFullWorkbench();
+
+        const dec = auditData.decision || "DONE";
+        const decColor = dec === "APPROVED" ? "var(--green)" : (dec === "MANUAL_REVIEW" ? "var(--amber)" : "var(--red)");
+        setVerifyStatus(`${dec} (${auditData.normalized_match_percentage ?? 0}% • ${auditData.processing_time_ms ?? 0} ms)`, decColor);
+      } catch (err) {
+        if (err.name === "AbortError") return;
+        setVerifyStatus(`Failed (${err.message})`, "var(--red)");
+        alert("KYC Verification Failed:\n" + err.message);
+      } finally {
+        clearInterval(pollTimer);
+        isTaskRunning = false;
+        activeJobId = "";
+        activeAbortController = null;
+        overlay.classList.remove("open");
+        analyzeBtn.textContent = "Step 1: Identify Faces";
+        setSelectionControlsDisabled(false);
+        refreshAnalyzeButtonState();
+      }
+    }
+
+    async function checkCompreFaceStatus() {
+      const badge = document.getElementById("comprefaceStatusBadge");
+      const uiKey = document.getElementById("comprefaceKey").value.trim();
+      try {
+        const res = await fetch(`${baseOrigin}/compreface-status`);
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const st = await res.json();
+        if (!st.reachable) {
+          badge.style.color = "var(--red)";
+          badge.style.borderColor = "var(--red)";
+          badge.textContent = "CompreFace: Offline";
+        } else if (st.has_default_key || uiKey) {
+          badge.style.color = "var(--green)";
+          badge.style.borderColor = "var(--green)";
+          badge.textContent = uiKey ? "CompreFace: Ready (UI Key)" : "CompreFace: Ready (.env Key)";
+        } else {
+          badge.style.color = "var(--amber)";
+          badge.style.borderColor = "var(--amber)";
+          badge.textContent = "CompreFace: Online (No API Key)";
+        }
+      } catch {
+        badge.style.color = "var(--muted)";
+        badge.style.borderColor = "var(--border)";
+        badge.textContent = "CompreFace: Status Unknown";
+      }
+    }
+
+    document.getElementById("comprefaceKey").addEventListener("input", checkCompreFaceStatus);
+    checkCompreFaceStatus();
+
+    analyzeBtn.addEventListener("click", identifyFacesFirst);
+
+    function getFaceById(faceId) {
+      return (auditData?.detected_faces || []).find((f) => f.face_id === faceId) || auditData?.detected_faces?.[0];
+    }
+
+    function getZoneBase64(face, zoneKey) {
+      if (!face) return "";
+      const zooms = face.zone_zoom_images || {};
+      switch (zoneKey) {
+        case "raw_full": return face.raw_crop_base64 || face.high_res_crop_base64 || "";
+        case "landmark_mesh": return zooms.landmark_mesh_overlay_base64 || "";
+        case "eyes": return zooms.periocular_eyes_zoom_base64 || "";
+        case "nose": return zooms.nose_bridge_zoom_base64 || "";
+        case "ears_pair": return zooms.ears_pair_zoom_base64 || zooms.left_ear_temple_zoom_base64 || "";
+        case "left_ear": return zooms.left_ear_temple_zoom_base64 || "";
+        case "right_ear": return zooms.right_ear_temple_zoom_base64 || "";
+        case "left_cheek": return zooms.left_cheek_zoom_base64 || "";
+        case "right_cheek": return zooms.right_cheek_zoom_base64 || "";
+        case "lips": return zooms.lips_philtrum_zoom_base64 || "";
+        case "jaw_chin": return zooms.jaw_chin_zoom_base64 || face.high_res_crop_base64 || "";
+        case "forehead": return zooms.forehead_hairline_zoom_base64 || face.high_res_crop_base64 || "";
+        case "enhanced_full":
+        default: return face.viewer_enhanced_crop_base64 || face.high_res_crop_base64 || "";
+      }
+    }
+
+    function renderFullWorkbench() {
+      document.getElementById("placeholderCard").style.display = "none";
+      document.getElementById("decisionBanner").style.display = "block";
+      document.getElementById("rawJsonCard").style.display = "block";
+
+      const decision = auditData.decision || "REJECTED";
+      const banner = document.getElementById("decisionBanner");
+      banner.className = `decision-banner decision-${decision}`;
+
+      const gist = auditData.plain_english_gist || {};
+      document.getElementById("decisionPill").textContent = decision;
+      document.getElementById("auditMeta").textContent = (auditData.audit_reasons || []).join(" • ");
+      document.getElementById("gistHeadline").textContent = gist.verdict_headline || decision;
+      document.getElementById("gistSimpleText").textContent = gist.simple_explanation || auditData.forensic_explanation || "";
+
+      const bulletsEl = document.getElementById("gistBullets");
+      bulletsEl.innerHTML = "";
+      (gist.bullet_takeaways || []).forEach((b) => {
+        const li = document.createElement("li");
+        li.textContent = b;
+        bulletsEl.appendChild(li);
+      });
+
+      const ptrEl = document.getElementById("topDiscrepancyPointers");
+      const ptrs = gist.discrepancy_pointers || [];
+      if (ptrs.length > 0) {
+        ptrEl.style.display = "block";
+        ptrEl.innerHTML = `
+          <div style="font-size:0.78rem; font-weight:700; color:var(--amber); margin-bottom:4px;">
+            Not Matching / What to Look For (tap to zoom):
+          </div>
+          <div style="display:flex; gap:6px; flex-wrap:wrap;">
+            ${ptrs.map((p) => `
+              <button type="button" class="secondary-btn" onclick="jumpToZone('${escapeHtml(p.zone_key)}')"
+                style="border-color:rgba(245,158,11,0.55); background:rgba(245,158,11,0.12); color:#fde68a; font-size:0.74rem; padding:4px 9px; min-height:32px;">
+                ${escapeHtml(p.feature)} (${escapeHtml(p.agreement_pct)}%) →
+              </button>
+            `).join("")}
+          </div>
+        `;
+      } else {
+        ptrEl.style.display = "none";
+      }
+
+      if (auditData.annotated_screen_base64) {
+        document.getElementById("screenMapBox").style.display = "block";
+        document.getElementById("screenMapImg").src = `data:image/jpeg;base64,${auditData.annotated_screen_base64}`;
+      } else {
+        document.getElementById("screenMapBox").style.display = "none";
+      }
+
+      const summary = auditData.graph_summary || {};
+      document.getElementById("kpiUnifiedScore").textContent =
+        auditData.unified_identity_score !== undefined ? auditData.unified_identity_score.toFixed(4) : "N/A";
+      document.getElementById("kpiMatchPct").textContent =
+        auditData.normalized_match_percentage !== undefined ? `${auditData.normalized_match_percentage}%` : "N/A";
+      document.getElementById("kpiCounts").textContent =
+        `${summary.total_faces_detected ?? 0} Faces / ${summary.total_pairs_evaluated ?? 0} Pairs`;
+      const rotLabel = (summary.reference_rotation_deg !== undefined && summary.probe_rotation_deg !== undefined)
+        ? `${summary.reference_rotation_deg}° / ${summary.probe_rotation_deg}°`
+        : `${summary.applied_image_rotation_deg ?? 0}°`;
+      document.getElementById("kpiRotTime").textContent =
+        `${rotLabel} / ${auditData.processing_time_ms ?? 0} ms`;
+
+      const faces = auditData.detected_faces || [];
+      const pairs = auditData.pairwise_comparisons || [];
+      const pickerFaces = (currentMode === "single" && allDetectedFaces.length >= 2) ? allDetectedFaces : faces;
+      renderFaceSelectorCard(pickerFaces);
+      if (faces.length >= 2 && pairs.length > 0) {
+        document.getElementById("validationSplitSection").style.display = "grid";
+
+        const selA = document.getElementById("selectFaceA");
+        const selB = document.getElementById("selectFaceB");
+        selA.innerHTML = "";
+        selB.innerHTML = "";
+        faces.forEach((f) => {
+          selA.add(new Option(`${f.face_id} (${f.role_classification})`, f.face_id));
+          selB.add(new Option(`${f.face_id} (${f.role_classification})`, f.face_id));
+        });
+
+        const pairTabs = document.getElementById("pairTabs");
+        pairTabs.innerHTML = "";
+        pairs.forEach((p, idx) => {
+          const btn = document.createElement("button");
+          btn.className = `pair-tab-btn ${idx === activePairIndex ? "active" : ""}`;
+          btn.textContent = `${p.pair} (${p.pair_verdict} • ${p.fiswg_zones_matched})`;
+          btn.onclick = () => {
+            activePairIndex = idx;
+            renderFullWorkbench();
+          };
+          pairTabs.appendChild(btn);
+        });
+
+        renderActivePairTable(pairs[activePairIndex]);
+      } else {
+        document.getElementById("validationSplitSection").style.display = "none";
+      }
+
+      document.getElementById("rawJsonOutput").textContent = JSON.stringify(auditData, null, 2);
+    }
+
+    function renderFaceSelectorCard(faces) {
+      const card = document.getElementById("faceSelectorCard");
+      const grid = document.getElementById("faceSelectorGrid");
+      const banner = document.getElementById("masterPromptBanner");
+
+      const swapBtn = document.getElementById("swapDualMasterBtn");
+      if (swapBtn) swapBtn.style.display = currentMode === "dual" ? "inline-block" : "none";
+
+      if (currentMode === "dual") {
+        const refAvail = auditData?.graph_summary?.available_ref_faces || [];
+        const probeAvail = auditData?.graph_summary?.available_probe_faces || [];
+        if (!refAvail.length && !probeAvail.length) {
+          card.style.display = "none";
+          return;
+        }
+        card.style.display = "block";
+        const activeRef = pendingDualRefFaceId || refAvail[0]?.face_id || "REF_1";
+        const activeProbe = pendingDualProbeFaceId || probeAvail[0]?.face_id || "PROBE_1";
+        banner.style.display = "block";
+        banner.textContent = `Detected ${refAvail.length} face(s) in Reference Photo and ${probeAvail.length} face(s) in Probe Photo. Choose Master Reference & Probe face below.`;
+
+        grid.innerHTML = "";
+        refAvail.forEach((f) => {
+          const isSel = f.face_id === activeRef;
+          const cardEl = document.createElement("div");
+          cardEl.className = `face-pick-card ${isSel ? "is-master" : ""}`;
+          cardEl.innerHTML = `
+            ${f.high_res_crop_base64 ? `<img src="data:image/jpeg;base64,${f.high_res_crop_base64}" alt="${escapeHtml(f.face_id)}" />` : ""}
+            <div style="font-weight:700; font-size:0.82rem;">${escapeHtml(f.face_id)} (Reference)</div>
+            <div style="font-size:0.7rem; color:var(--muted);">Box: ${escapeHtml(f.face_box_pixels)} | Conf: ${Math.round((f.detection_confidence || 0) * 100)}%</div>
+            <div class="face-pick-controls" style="justify-content:center;">
+              <label>
+                <input type="radio" name="dualRefRadio" value="${escapeHtml(f.face_id)}" ${isSel ? "checked" : ""} />
+                Master Reference
+              </label>
+            </div>
+          `;
+          grid.appendChild(cardEl);
+        });
+        probeAvail.forEach((f) => {
+          const isSel = f.face_id === activeProbe;
+          const cardEl = document.createElement("div");
+          cardEl.className = `face-pick-card ${isSel ? "is-master" : ""}`;
+          cardEl.innerHTML = `
+            ${f.high_res_crop_base64 ? `<img src="data:image/jpeg;base64,${f.high_res_crop_base64}" alt="${escapeHtml(f.face_id)}" />` : ""}
+            <div style="font-weight:700; font-size:0.82rem;">${escapeHtml(f.face_id)} (Probe)</div>
+            <div style="font-size:0.7rem; color:var(--muted);">Box: ${escapeHtml(f.face_box_pixels)} | Conf: ${Math.round((f.detection_confidence || 0) * 100)}%</div>
+            <div class="face-pick-controls" style="justify-content:center;">
+              <label>
+                <input type="radio" name="dualProbeRadio" value="${escapeHtml(f.face_id)}" ${isSel ? "checked" : ""} />
+                Compare Probe
+              </label>
+            </div>
+          `;
+          grid.appendChild(cardEl);
+        });
+        return;
+      }
+
+      if (!faces || faces.length < 2) {
+        card.style.display = "none";
+        return;
+      }
+      card.style.display = "block";
+      const activeMaster = pendingMasterFaceId || faces[0].face_id;
+
+      if (faces.length > 2 && !pendingMasterFaceId) {
+        banner.style.display = "block";
+        banner.textContent = `Multiple people detected (${faces.length} faces). Please choose which face should be the Master image, keep 2+ faces checked, and click "Compare Selected Against Master".`;
+      } else if (pendingMasterFaceId) {
+        const activeCount = (auditData?.detected_faces || faces).length;
+        banner.style.display = "block";
+        banner.textContent = `Master Image: ${pendingMasterFaceId} — comparing ${Math.max(0, activeCount - 1)} selected face(s) against ${pendingMasterFaceId}. You can re-select faces or change Master below.`;
+      } else {
+        banner.style.display = "none";
+      }
+
+      const selectedSet = pendingSelectedFaceIds.length > 0 ? new Set(pendingSelectedFaceIds) : null;
+
+      grid.innerHTML = "";
+      faces.forEach((f) => {
+        const isMaster = f.face_id === activeMaster;
+        const isIncluded = selectedSet ? (selectedSet.has(f.face_id) || isMaster) : true;
+        const thumb = f.high_res_crop_base64 || f.raw_crop_base64 || "";
+        const boxPx = f.diagnostics?.face_box_pixels || "-";
+        const scr = f.diagnostics?.screen_capture_analysis;
+        const occ = f.diagnostics?.occlusion_and_pose;
+        const scrBadge = scr
+          ? (scr.likely_screen_capture
+              ? `<div style="font-size:0.68rem; color:var(--amber); font-weight:700;">Screen Photo (${scr.screen_confidence_pct}%)</div>`
+              : `<div style="font-size:0.68rem; color:var(--green);">Live / Natural Camera</div>`)
+          : "";
+        const occBadge = (occ && occ.flags && occ.flags[0] !== "UNOBSTRUCTED_FRONTAL")
+          ? `<div style="font-size:0.66rem; color:#93c5fd;">${escapeHtml(occ.flags.slice(0, 2).join(", "))}</div>`
+          : "";
+        const cardEl = document.createElement("div");
+        cardEl.className = `face-pick-card ${isMaster ? "is-master" : ""} ${!isIncluded ? "is-excluded" : ""}`;
+        cardEl.innerHTML = `
+          ${thumb ? `<img src="data:image/jpeg;base64,${thumb}" alt="${escapeHtml(f.face_id)}" />` : ""}
+          <div style="font-weight:700; font-size:0.82rem;">${escapeHtml(f.face_id)}</div>
+          <div style="font-size:0.7rem; color:var(--muted);">${escapeHtml(f.role_classification || "")} (${escapeHtml(boxPx)})</div>
+          ${scrBadge}${occBadge}
+          <div class="face-pick-controls">
+            <label>
+              <input type="checkbox" class="face-include-cb" value="${escapeHtml(f.face_id)}" ${isIncluded ? "checked" : ""} onchange="this.closest('.face-pick-card').classList.toggle('is-excluded', !this.checked)" />
+              Include
+            </label>
+            <label>
+              <input type="radio" name="masterFaceRadio" value="${escapeHtml(f.face_id)}" ${isMaster ? "checked" : ""} onchange="document.querySelectorAll('.face-pick-card').forEach(c=>c.classList.remove('is-master')); this.closest('.face-pick-card').classList.add('is-master'); const cb=this.closest('.face-pick-card').querySelector('.face-include-cb'); if(cb){cb.checked=true; this.closest('.face-pick-card').classList.remove('is-excluded');}" />
+              Master
+            </label>
+          </div>
+        `;
+        grid.appendChild(cardEl);
+      });
+    }
+
+    function swapDualMasterImages() {
+      if (currentMode !== "dual") return;
+      const refFile = refImageInput.files[0];
+      const probeFile = probeImageInput.files[0];
+      if (!refFile || !probeFile) return;
+
+      const dtRef = new DataTransfer();
+      dtRef.items.add(probeFile);
+      const dtProbe = new DataTransfer();
+      dtProbe.items.add(refFile);
+
+      refImageInput.files = dtRef.files;
+      probeImageInput.files = dtProbe.files;
+      refImageInput.dispatchEvent(new Event("change"));
+      probeImageInput.dispatchEvent(new Event("change"));
+
+      if (auditData?.pairwise_comparisons?.length > 0) {
+        runAuditRequest("", [], "", "");
+      } else {
+        identifyFacesFirst();
+      }
+    }
+
+    function rerunWithMasterSelection() {
+      const swapBtn = document.getElementById("swapDualMasterBtn");
+      if (swapBtn) swapBtn.style.display = currentMode === "dual" ? "inline-block" : "none";
+
+      if (currentMode === "dual") {
+        const refRadio = document.querySelector('input[name="dualRefRadio"]:checked');
+        const probeRadio = document.querySelector('input[name="dualProbeRadio"]:checked');
+        runAuditRequest("", [], refRadio ? refRadio.value : "", probeRadio ? probeRadio.value : "");
+        return;
+      }
+      const masterRadio = document.querySelector('input[name="masterFaceRadio"]:checked');
+      const masterId = masterRadio ? masterRadio.value : "";
+      const selected = Array.from(document.querySelectorAll(".face-include-cb:checked")).map((el) => el.value);
+      if (masterId && !selected.includes(masterId)) {
+        selected.unshift(masterId);
+      }
+      if (selected.length < 2) {
+        alert("Please select at least 2 faces to compare.");
+        return;
+      }
+      runAuditRequest(masterId, selected);
+    }
+
+    function renderActivePairTable(pair) {
+      const faceA = getFaceById(pair.face_a_id);
+      const faceB = getFaceById(pair.face_b_id);
+
+      document.getElementById("selectFaceA").value = faceA.face_id;
+      document.getElementById("selectFaceB").value = faceB.face_id;
+
+      const compDisplay =
+        pair.compreface_arcface_similarity !== null && pair.compreface_arcface_similarity !== undefined
+          ? pair.compreface_arcface_similarity
+          : "Skipped";
+
+      const ageInfo = pair.age_progression_analysis;
+      const ageBadgeHtml = ageInfo && ageInfo.age_a !== null && ageInfo.age_b !== null
+        ? `<span>Age Est: <strong style="color:var(--text);">~${ageInfo.age_a}y vs ~${ageInfo.age_b}y (Δ${ageInfo.age_gap_years}y • Bone ${ageInfo.bone_anchored_agreement_pct}%)</strong></span>`
+        : "";
+
+      document.getElementById("activePairSummary").innerHTML = `
+        <div style="font-weight:700; color:#fff; margin-bottom:4px;">${escapeHtml(pair.simple_gist || "")}</div>
+        <div style="display:flex; gap:14px; flex-wrap:wrap; font-size:0.78rem; color:var(--muted);">
+          <span>Tech Fused Score: <strong style="color:var(--text);">${pair.fused_biometric_anatomical_score}</strong></span>
+          <span>AdaFace Raw: <strong style="color:var(--text);">${pair.adaface_cosine_similarity}</strong></span>
+          <span>CompreFace: <strong style="color:var(--text);">${compDisplay}</strong></span>
+          <span>Checks Matched: <strong style="color:var(--text);">${pair.fiswg_zones_matched}</strong></span>
+          ${ageBadgeHtml}
+        </div>
+      `;
+
+      const discBox = document.getElementById("discrepancyCalloutBox");
+      const lookFor = pair.what_to_look_for || [];
+      const strong = pair.strongest_matches || [];
+      if (lookFor.length > 0 || strong.length > 0) {
+        discBox.style.display = "block";
+        const discHtml = lookFor.length
+          ? `<div style="margin-bottom:6px;">
+               <strong style="color:var(--amber);">What to Look For (Facial Discrepancies — tap to zoom):</strong>
+               <div style="display:flex; flex-direction:column; gap:4px; margin-top:4px;">
+                 ${lookFor.map((item) => `
+                   <div onclick="jumpToZone('${escapeHtml(item.zone_key)}')" style="cursor:pointer; padding:5px 8px; border-radius:6px; background:rgba(245,158,11,0.10); border:1px solid rgba(245,158,11,0.35);">
+                     <strong>${escapeHtml(item.feature)} (${escapeHtml(item.agreement_pct)}%)</strong> — ${escapeHtml(item.inspect_hint)}
+                     <div style="color:var(--muted); font-size:0.72rem;">${escapeHtml(item.observation)}</div>
+                   </div>
+                 `).join("")}
+               </div>
+             </div>`
+          : `<div style="color:var(--green); font-weight:700; margin-bottom:4px;">No major facial discrepancies detected.</div>`;
+        const strongHtml = strong.length
+          ? `<div style="font-size:0.74rem; color:var(--muted);">
+               <strong style="color:var(--green);">Strongest Matching Features:</strong>
+               ${strong.map((s) => `${escapeHtml(s.feature)} (${escapeHtml(s.agreement_pct)}%)`).join(" • ")}
+             </div>`
+          : "";
+        discBox.innerHTML = discHtml + strongHtml;
+      } else {
+        discBox.style.display = "none";
+      }
+
+      const traceBox = document.getElementById("comprefaceCaptureBox");
+      const trc = pair.compreface_trace;
+      if (trc) {
+        traceBox.style.display = "block";
+        const statusColor = !trc.sent ? "var(--amber)" : (trc.http_status === 200 ? "var(--green)" : "var(--red)");
+        const statusText = !trc.sent
+          ? "SKIPPED (NO KEY)"
+          : (trc.http_status === 200 ? `SENT • HTTP 200 (${trc.latency_ms} ms)` : `SENT • ${trc.http_status ? "HTTP " + trc.http_status : "ERROR"} (${trc.latency_ms} ms)`);
+        const rawJsonStr = trc.raw_response ? JSON.stringify(trc.raw_response, null, 2) : (trc.error || "");
+        traceBox.innerHTML = `
+          <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+            <span><strong>CompreFace Request Capture:</strong> <span style="color:${statusColor}; font-weight:700;">${escapeHtml(statusText)}</span></span>
+            <span style="font-family:monospace; color:var(--muted);">Key: ${escapeHtml(trc.api_key_source || "none")} | Target: ${escapeHtml(trc.endpoint || "")}</span>
+          </div>
+          ${trc.sent ? `<div style="margin-top:4px; color:var(--muted);">Payload: source_image (${trc.ref_bytes ?? 0} B) + target_image (${trc.probe_bytes ?? 0} B) → Similarity: <strong style="color:var(--text);">${trc.similarity ?? "N/A"}</strong></div>` : ""}
+          ${rawJsonStr ? `<details style="margin-top:6px;"><summary>Captured CompreFace Response</summary><pre style="margin-top:6px; max-height:160px;">${escapeHtml(rawJsonStr)}</pre></details>` : ""}
+        `;
+      } else {
+        traceBox.style.display = "none";
+      }
+
+      const tbody = document.getElementById("fiswgTableBody");
+      tbody.innerHTML = "";
+
+      (pair.zone_by_zone_analysis || []).forEach((z, rowIdx) => {
+        const zKey = z.zone_key || "enhanced_full";
+        const b64A = getZoneBase64(faceA, zKey);
+        const b64B = getZoneBase64(faceB, zKey);
+
+        const tr = document.createElement("tr");
+        if (rowIdx === 0) tr.classList.add("selected-row");
+        tr.onclick = () => {
+          document.querySelectorAll("#fiswgTableBody tr").forEach((r) => r.classList.remove("selected-row"));
+          tr.classList.add("selected-row");
+          document.getElementById("selectZoneView").value = zKey;
+          document.getElementById("imageModeToggle").value = "enhanced";
+          zoomState.panX = 0;
+          zoomState.panY = 0;
+          renderZoomStage();
+          if (window.innerWidth <= 1180) {
+            document.querySelector(".sticky-zoom-panel")?.scrollIntoView({ behavior: "smooth", block: "start" });
+          }
+        };
+
+        tr.innerHTML = `
+          <td>
+            <div class="inline-crop-pair">
+              <div class="inline-crop-box" title="Click to zoom ${escapeHtml(z.plain_name || z.zone)}">
+                ${b64A ? `<img src="data:image/jpeg;base64,${b64A}" alt="${escapeHtml(faceA.face_id)}" />` : ""}
+                <span class="inline-crop-tag">${escapeHtml(faceA.face_id)}</span>
+              </div>
+              <div class="inline-crop-box" title="Click to zoom ${escapeHtml(z.plain_name || z.zone)}">
+                ${b64B ? `<img src="data:image/jpeg;base64,${b64B}" alt="${escapeHtml(faceB.face_id)}" />` : ""}
+                <span class="inline-crop-tag">${escapeHtml(faceB.face_id)}</span>
+              </div>
+            </div>
+          </td>
+          <td>
+            <strong>${escapeHtml(z.plain_name || z.zone)}</strong>
+            <div style="font-size:0.72rem; color:var(--muted);">${escapeHtml(z.zone)}</div>
+          </td>
+          <td>
+            <span class="zone-badge zone-${escapeHtml(z.status)}">${escapeHtml(z.status)} ${escapeHtml(z.zone_agreement_pct)}%</span>
+            <div style="margin-top:5px; height:5px; width:100%; background:#020617; border-radius:999px; overflow:hidden;">
+              <div style="height:100%; width:${Math.min(100, Math.max(0, Number(z.zone_agreement_pct) || 0))}%; background:${z.status === 'MATCH' ? 'var(--green)' : 'var(--amber)'};"></div>
+            </div>
+          </td>
+          <td>
+            <div style="color:#f1f5f9;">${escapeHtml(z.simple_observation || z.detail)}</div>
+            <div style="color:var(--muted); font-size:0.72rem; margin-top:2px; font-family:monospace;">Audit: ${escapeHtml(z.detail)}</div>
+          </td>
+        `;
+        tbody.appendChild(tr);
+      });
+
+      renderZoomStage();
+    }
+
+    function onZoneViewChanged() {
+      const zoneKey = document.getElementById("selectZoneView").value;
+      document.getElementById("imageModeToggle").value = zoneKey === "raw_full" ? "raw" : "enhanced";
+      resetPanAndRender();
+    }
+
+    function jumpToZone(zKey) {
+      document.getElementById("selectZoneView").value = zKey || "enhanced_full";
+      document.getElementById("imageModeToggle").value = "enhanced";
+      zoomState.panX = 0;
+      zoomState.panY = 0;
+      renderZoomStage();
+      if (window.innerWidth <= 1180) {
+        document.querySelector(".sticky-zoom-panel")?.scrollIntoView({ behavior: "smooth", block: "start" });
+      }
+    }
+
+    function toggleRawVsEnhanced() {
+      const mode = document.getElementById("imageModeToggle").value;
+      document.getElementById("selectZoneView").value = mode === "raw" ? "raw_full" : "enhanced_full";
+      resetPanAndRender();
+    }
+
+    function renderZoomStage() {
+      const faceA = getFaceById(document.getElementById("selectFaceA").value);
+      const faceB = getFaceById(document.getElementById("selectFaceB").value);
+      const zoneKey = document.getElementById("selectZoneView").value;
+      if (!faceA || !faceB) return;
+
+      const b64A = getZoneBase64(faceA, zoneKey);
+      const b64B = getZoneBase64(faceB, zoneKey);
+
+      const scrA = faceA.diagnostics?.screen_capture_analysis;
+      const scrTagA = scrA ? (scrA.likely_screen_capture ? ` | Screen: ${scrA.screen_confidence_pct}%` : " | Natural Cam") : "";
+      document.getElementById("paneATitle").textContent = `${faceA.face_id}`;
+      document.getElementById("paneAMeta").textContent =
+        `Qual: ${faceA.diagnostics?.adaface_quality_norm ?? "-"} | Yaw: ${faceA.anatomical_proportions?.yaw_symmetry_index ?? "-"}${scrTagA}`;
+      document.getElementById("paneAImg").src = b64A ? `data:image/jpeg;base64,${b64A}` : "";
+      document.getElementById("paneAFooter").textContent =
+        `${(faceA.diagnostics?.enhancements_applied || []).slice(0, 3).join(", ")}`;
+
+      const scrB = faceB.diagnostics?.screen_capture_analysis;
+      const scrTagB = scrB ? (scrB.likely_screen_capture ? ` | Screen: ${scrB.screen_confidence_pct}%` : " | Natural Cam") : "";
+      document.getElementById("paneBTitle").textContent = `${faceB.face_id}`;
+      document.getElementById("paneBMeta").textContent =
+        `Qual: ${faceB.diagnostics?.adaface_quality_norm ?? "-"} | Yaw: ${faceB.anatomical_proportions?.yaw_symmetry_index ?? "-"}${scrTagB}`;
+      document.getElementById("paneBImg").src = b64B ? `data:image/jpeg;base64,${b64B}` : "";
+      document.getElementById("paneBFooter").textContent =
+        `${(faceB.diagnostics?.enhancements_applied || []).slice(0, 3).join(", ")}`;
+
+      updateTransformUI();
+    }
+
+    function openFullscreenCompare() {
+      const srcA = document.getElementById("paneAImg").src;
+      const srcB = document.getElementById("paneBImg").src;
+      if (!srcA && !srcB) return;
+      document.getElementById("modalImgA").src = srcA;
+      document.getElementById("modalImgB").src = srcB;
+      const zoneLabel = document.getElementById("selectZoneView").selectedOptions[0]?.text || "";
+      document.getElementById("modalCaption").textContent =
+        `${document.getElementById("paneATitle").textContent} vs ${document.getElementById("paneBTitle").textContent} — ${zoneLabel}`;
+      document.getElementById("zoomModal").classList.add("open");
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    // =========================================================================
+    // Cross-Platform Camera & Smart Burst Capture (iPhone + Android + Desktop)
+    // =========================================================================
+    let camStream = null;
+    let camTargetSlot = "single"; // "single" | "ref" | "probe"
+    let camFacing = "environment";
+    let camDeviceId = "";
+    let camTorchOn = false;
+    let camMeterTimer = null;
+
+    function stopCameraStream() {
+      if (camMeterTimer) {
+        clearInterval(camMeterTimer);
+        camMeterTimer = null;
+      }
+      camTorchOn = false;
+      const torchBtn = document.getElementById("camTorchBtn");
+      if (torchBtn) {
+        torchBtn.style.display = "none";
+        torchBtn.textContent = "Torch: Off";
+      }
+      const zoomWrap = document.getElementById("camZoomWrap");
+      if (zoomWrap) zoomWrap.style.display = "none";
+      if (camStream) {
+        camStream.getTracks().forEach((t) => t.stop());
+        camStream = null;
+      }
+      const video = document.getElementById("cameraVideo");
+      if (video) video.srcObject = null;
+    }
+
+    function toggleCameraTorch() {
+      const track = camStream?.getVideoTracks?.()[0];
+      if (!track) return;
+      camTorchOn = !camTorchOn;
+      track.applyConstraints({ advanced: [{ torch: camTorchOn }] }).catch(() => {
+        camTorchOn = false;
+      });
+      document.getElementById("camTorchBtn").textContent = camTorchOn ? "Torch: ON" : "Torch: Off";
+    }
+
+    function onCameraZoomChange() {
+      const track = camStream?.getVideoTracks?.()[0];
+      const val = parseFloat(document.getElementById("camZoomSlider").value) || 1.0;
+      document.getElementById("camZoomLabel").textContent = `${val.toFixed(1)}x`;
+      if (track) {
+        track.applyConstraints({ advanced: [{ zoom: val }] }).catch(() => {});
+      }
+    }
+
+    function startLiveQualityMeter() {
+      if (camMeterTimer) clearInterval(camMeterTimer);
+      const video = document.getElementById("cameraVideo");
+      const meterEl = document.getElementById("camLiveQuality");
+      const probeCanvas = document.createElement("canvas");
+      probeCanvas.width = 64;
+      probeCanvas.height = 48;
+      const pCtx = probeCanvas.getContext("2d", { willReadFrequently: true });
+
+      camMeterTimer = setInterval(() => {
+        if (!video.videoWidth || !video.videoHeight || video.paused) return;
+        pCtx.drawImage(video, 0, 0, 64, 48);
+        const data = pCtx.getImageData(0, 0, 64, 48).data;
+        let lumaSum = 0;
+        let edgeSum = 0;
+        for (let y = 1; y < 47; y += 2) {
+          for (let x = 1; x < 63; x += 2) {
+            const idx = (y * 64 + x) * 4;
+            const l = 0.299 * data[idx] + 0.587 * data[idx + 1] + 0.114 * data[idx + 2];
+            lumaSum += l;
+            const rIdx = idx + 4;
+            const dIdx = idx + 64 * 4;
+            const lr = 0.299 * data[rIdx] + 0.587 * data[rIdx + 1] + 0.114 * data[rIdx + 2];
+            const ld = 0.299 * data[dIdx] + 0.587 * data[dIdx + 1] + 0.114 * data[dIdx + 2];
+            edgeSum += Math.abs(l - lr) + Math.abs(l - ld);
+          }
+        }
+        const n = 23 * 31;
+        const meanLuma = lumaSum / n;
+        const meanEdge = edgeSum / n;
+        const lightTxt = meanLuma < 65 ? "Too Dark" : (meanLuma > 205 ? "High Glare" : "Good Light");
+        const sharpTxt = meanEdge < 10 ? "Hold Steady" : "Sharp";
+        meterEl.textContent = `${lightTxt} • ${sharpTxt}`;
+        meterEl.style.borderColor = (lightTxt === "Good Light" && sharpTxt === "Sharp") ? "var(--green)" : "var(--amber)";
+      }, 900);
+    }
+
+    function openCameraModal(targetSlot, defaultFacing = "environment") {
+      camTargetSlot = targetSlot;
+      camFacing = defaultFacing;
+      camDeviceId = "";
+      const osType = detectDeviceOS();
+
+      // Invoke getUserMedia synchronously inside the tap gesture for Android/iOS Chrome
+      let prePromise = null;
+      if (navigator.mediaDevices && navigator.mediaDevices.getUserMedia) {
+        const initConstraints =
+          osType === "android"
+            ? { video: { facingMode: { ideal: defaultFacing }, width: { ideal: 1280 }, height: { ideal: 720 } }, audio: false }
+            : (osType === "ios"
+                ? { video: { facingMode: defaultFacing }, audio: false }
+                : { video: { width: { ideal: 1280 }, height: { ideal: 720 } }, audio: false });
+        prePromise = navigator.mediaDevices.getUserMedia(initConstraints);
+      }
+
+      document.getElementById("burstStrip").innerHTML = "";
+      document.getElementById("camStatusText").textContent = "Requesting camera permission...";
+      document.getElementById("camModalTitle").textContent =
+        targetSlot === "ref"
+          ? "Reference ID Camera (Burst)"
+          : (targetSlot === "probe" ? "Live Selfie Camera (Burst)" : "Combined Photo Camera (Burst)");
+      document.getElementById("cameraPanel").classList.add("open");
+      startCameraStream(prePromise);
+    }
+
+    function closeCameraModal() {
+      stopCameraStream();
+      const panel = document.getElementById("cameraPanel");
+      panel.classList.remove("open", "as-popup-overlay");
+    }
+
+    function flipCameraFacing() {
+      camDeviceId = "";
+      camFacing = camFacing === "environment" ? "user" : "environment";
+      startCameraStream();
+    }
+
+    function switchSelectedCamera() {
+      camDeviceId = document.getElementById("camDeviceSelect").value;
+      startCameraStream();
+    }
+
+    async function populateCameraDevices() {
+      if (!navigator.mediaDevices?.enumerateDevices) return;
+      try {
+        const devices = await navigator.mediaDevices.enumerateDevices();
+        const cams = devices.filter((d) => d.kind === "videoinput");
+        const sel = document.getElementById("camDeviceSelect");
+        sel.innerHTML = "";
+        if (cams.length > 1) {
+          cams.forEach((c, idx) => {
+            sel.add(new Option(c.label || `Camera ${idx + 1}`, c.deviceId));
+          });
+          if (camDeviceId) sel.value = camDeviceId;
+          sel.style.display = "inline-block";
+        } else {
+          sel.style.display = "none";
+        }
+      } catch {}
+    }
+
+    function detectDeviceOS() {
+      const ua = navigator.userAgent || "";
+      if (/Android/i.test(ua)) return "android";
+      if (/iPhone|iPad|iPod/i.test(ua) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1)) return "ios";
+      if (/Win/i.test(navigator.platform || ua)) return "windows";
+      return "desktop";
+    }
+
+    async function startCameraStream(preRequestedPromise = null) {
+      stopCameraStream();
+      const notice = document.getElementById("camFallbackNotice");
+      const stage = document.getElementById("camStageWrap");
+      const burstBtn = document.getElementById("burstCaptureBtn");
+      const snapBtn = document.getElementById("singleSnapBtn");
+      const statusEl = document.getElementById("camStatusText");
+      const osType = detectDeviceOS();
+
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        stage.style.display = "none";
+        burstBtn.disabled = true;
+        snapBtn.disabled = true;
+        notice.style.display = "block";
+        notice.innerHTML = window.isSecureContext
+          ? "<strong>Camera API not available in this browser.</strong> Use <strong>Native Back Cam</strong> or <strong>Native Front Cam</strong> below."
+          : "<strong>HTTPS required for live camera.</strong> Open this page via <code>https://</code> or use <strong>Native Back Cam / Native Front Cam</strong> below.";
+        statusEl.textContent = "Use Native Back Cam / Native Front Cam below.";
+        return;
+      }
+
+      stage.style.display = "block";
+      burstBtn.disabled = false;
+      snapBtn.disabled = false;
+      notice.style.display = "none";
+
+      // OS-specific primary & fallback constraints (no permissions.query pre-check)
+      let primaryConstraints;
+      let fallbackConstraints;
+      if (camDeviceId) {
+        primaryConstraints = { video: { deviceId: { exact: camDeviceId }, width: { ideal: 1280 }, height: { ideal: 720 } }, audio: false };
+        fallbackConstraints = { video: { deviceId: { exact: camDeviceId } }, audio: false };
+      } else if (osType === "ios") {
+        primaryConstraints = { video: { facingMode: camFacing }, audio: false };
+        fallbackConstraints = { video: true, audio: false };
+      } else if (osType === "android") {
+        primaryConstraints = { video: { facingMode: { ideal: camFacing }, width: { ideal: 1280 }, height: { ideal: 720 } }, audio: false };
+        fallbackConstraints = { video: { facingMode: camFacing }, audio: false };
+      } else {
+        primaryConstraints = { video: { width: { ideal: 1280 }, height: { ideal: 720 } }, audio: false };
+        fallbackConstraints = { video: true, audio: false };
+      }
+
+      try {
+        camStream = await (preRequestedPromise || navigator.mediaDevices.getUserMedia(primaryConstraints));
+      } catch {
+        try {
+          camStream = await navigator.mediaDevices.getUserMedia(fallbackConstraints);
+        } catch (err) {
+          document.getElementById("cameraPanel").classList.remove("as-popup-overlay");
+          stage.style.display = "none";
+          burstBtn.disabled = true;
+          snapBtn.disabled = true;
+          notice.style.display = "block";
+          let msg;
+          if (osType === "android") {
+            msg = "Android Camera blocked: close any floating bubbles/overlays from other apps, check Chrome address-bar Permissions → Camera → Allow, then tap Retry Live Camera — or use Native Back Cam / Native Front Cam below.";
+          } else if (osType === "ios") {
+            msg = "iPhone/iPad Camera blocked: go to iOS Settings → Safari/Chrome → Camera → Allow (and ensure you opened via https://), then tap Retry Live Camera — or use Native Back/Front Cam below.";
+          } else {
+            msg = `Windows/Desktop Camera error (${err.name || "Error"}: ${err.message}). Allow Camera in browser site settings and ensure no other app is locking the webcam, then click Retry Live Camera.`;
+          }
+          notice.innerHTML = `
+            <div>${escapeHtml(msg)}</div>
+            <div style="margin-top:8px; display:flex; gap:8px; flex-wrap:wrap;">
+              <button type="button" class="secondary-btn" onclick="startCameraStream()">Retry Live Camera</button>
+              ${osType === "android" || osType === "ios" ? `<button type="button" class="primary-btn" style="width:auto; margin-top:0; padding:7px 12px; font-size:0.8rem;" onclick="triggerNativeMobileCam('${camFacing}')">Open Native ${camFacing === "user" ? "Front" : "Back"} Camera</button>` : ""}
+            </div>
+          `;
+          statusEl.textContent = "Tap Retry Live Camera or use Native Back/Front Cam below.";
+          return;
+        }
+      }
+
+      // Camera access granted -> promote to proper fullscreen popup overlay for best UX
+      document.getElementById("cameraPanel").classList.add("as-popup-overlay");
+
+      const video = document.getElementById("cameraVideo");
+      video.setAttribute("playsinline", "true");
+      video.setAttribute("muted", "true");
+      video.srcObject = camStream;
+
+      // Enable continuous autofocus, torch & zoom controls on mobile Chrome when supported
+      const track = camStream.getVideoTracks()[0];
+      if (track && typeof track.getCapabilities === "function") {
+        const caps = track.getCapabilities();
+        if (caps.focusMode && caps.focusMode.includes("continuous")) {
+          track.applyConstraints({ advanced: [{ focusMode: "continuous" }] }).catch(() => {});
+        }
+        if (caps.torch) {
+          document.getElementById("camTorchBtn").style.display = "inline-block";
+        }
+        if (caps.zoom && caps.zoom.max > caps.zoom.min) {
+          const zSlider = document.getElementById("camZoomSlider");
+          zSlider.min = caps.zoom.min;
+          zSlider.max = Math.min(caps.zoom.max, 4.0);
+          zSlider.step = caps.zoom.step || 0.1;
+          zSlider.value = caps.zoom.min;
+          document.getElementById("camZoomLabel").textContent = `${Number(zSlider.value).toFixed(1)}x`;
+          document.getElementById("camZoomWrap").style.display = "flex";
+        }
+      }
+
+      await new Promise((resolve) => {
+        video.onloadedmetadata = () => {
+          video.play().catch(() => {});
+          resolve();
+        };
+      });
+      await populateCameraDevices();
+      startLiveQualityMeter();
+      const s = track ? track.getSettings() : {};
+      statusEl.textContent = `Camera ready (${s.width || video.videoWidth}×${s.height || video.videoHeight}). Align inside guide and press Smart Burst Capture.`;
+    }
+
+    function grabVideoFrameBlob() {
+      return new Promise((resolve, reject) => {
+        const video = document.getElementById("cameraVideo");
+        const canvas = document.getElementById("cameraCanvas");
+        if (!video.videoWidth || !video.videoHeight) {
+          reject(new Error("Video frame not ready"));
+          return;
+        }
+        canvas.width = video.videoWidth;
+        canvas.height = video.videoHeight;
+        const ctx = canvas.getContext("2d");
+        ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+        canvas.toBlob((blob) => (blob ? resolve(blob) : reject(new Error("Canvas encode failed"))), "image/jpeg", 0.94);
+      });
+    }
+
+    function applyFileToTargetSlot(file) {
+      const targetInputId =
+        camTargetSlot === "ref" ? "refImageInput" : (camTargetSlot === "probe" ? "probeImageInput" : "imageInput");
+      const inputEl = document.getElementById(targetInputId);
+      const dt = new DataTransfer();
+      dt.items.add(file);
+      inputEl.files = dt.files;
+      inputEl.dispatchEvent(new Event("change"));
+    }
+
+    async function captureSingleFrame() {
+      try {
+        const blob = await grabVideoFrameBlob();
+        const file = new File([blob], `camera_${camTargetSlot}_${Date.now()}.jpg`, { type: "image/jpeg" });
+        applyFileToTargetSlot(file);
+        closeCameraModal();
+      } catch (err) {
+        document.getElementById("camStatusText").textContent = `Capture failed: ${err.message}`;
+      }
+    }
+
+    async function captureBurstFrames() {
+      const burstBtn = document.getElementById("burstCaptureBtn");
+      const statusEl = document.getElementById("camStatusText");
+      const strip = document.getElementById("burstStrip");
+      burstBtn.disabled = true;
+      strip.innerHTML = "";
+
+      const blobs = [];
+      if (camMeterTimer) {
+        clearInterval(camMeterTimer);
+        camMeterTimer = null;
+      }
+      try {
+        statusEl.textContent = "Settling focus...";
+        await new Promise((r) => setTimeout(r, 180));
+        for (let i = 1; i <= 5; i++) {
+          statusEl.textContent = `Capturing burst ${i}/5...`;
+          blobs.push(await grabVideoFrameBlob());
+          if (i < 5) await new Promise((r) => setTimeout(r, 120));
+        }
+
+        statusEl.textContent = "Selecting cleanest frame...";
+        const fd = new FormData();
+        blobs.forEach((b, idx) => fd.append("frames", b, `burst_${idx}.jpg`));
+
+        const resp = await fetch(`${baseOrigin}/burst-capture-select`, { method: "POST", body: fd });
+        if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+        const data = await resp.json();
+
+        const bestIdx = data.best_index ?? 0;
+        (data.frames || []).forEach((fr) => {
+          const isBest = fr.index === bestIdx;
+          const div = document.createElement("div");
+          div.className = `burst-thumb ${isBest ? "best" : ""}`;
+          div.innerHTML = `
+            <img src="data:image/jpeg;base64,${fr.frame_base64}" alt="Frame ${fr.index + 1}" />
+            <div style="font-weight:700; color:${isBest ? "var(--green)" : "var(--text)"};">
+              ${isBest ? "CLEANEST #" + (fr.index + 1) : "Frame #" + (fr.index + 1)}
+            </div>
+            <div style="color:var(--muted);">Score: ${fr.score} | Blur: ${fr.blur}</div>
+          `;
+          div.onclick = async () => {
+            const chosenBlob = blobs[fr.index] || blobs[bestIdx];
+            const chosenFile = new File([chosenBlob], `burst_${camTargetSlot}_${fr.index + 1}.jpg`, { type: "image/jpeg" });
+            applyFileToTargetSlot(chosenFile);
+            statusEl.textContent = `Selected Frame #${fr.index + 1} (Score ${fr.score}). Ready to Verify & Compare!`;
+          };
+          strip.appendChild(div);
+        });
+
+        const bestBlob = blobs[bestIdx];
+        const bestFile = new File([bestBlob], `burst_best_${camTargetSlot}_${Date.now()}.jpg`, { type: "image/jpeg" });
+        applyFileToTargetSlot(bestFile);
+        statusEl.textContent = `Auto-selected CLEANEST Frame #${bestIdx + 1} (Score ${data.best_score}/100). Click any thumbnail to override or Close to Verify.`;
+      } catch (err) {
+        statusEl.textContent = `Burst analysis failed (${err.message}).`;
+      } finally {
+        burstBtn.disabled = false;
+      }
+    }
+
+    function triggerNativeMobileCam(facing) {
+      const inp = document.getElementById(facing === "user" ? "nativeFrontCamInput" : "nativeBackCamInput");
+      inp.value = "";
+      inp.click();
+    }
+
+    ["nativeBackCamInput", "nativeFrontCamInput"].forEach((id) => {
+      document.getElementById(id).addEventListener("change", (e) => {
+        const f = e.target.files[0];
+        if (f) {
+          applyFileToTargetSlot(f);
+          closeCameraModal();
+        }
+      });
+    });
+  </script>
+</body>
+</html>
