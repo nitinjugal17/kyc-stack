@@ -66,7 +66,7 @@ if WEB_UI_DIR.exists():
     app.mount("/static", StaticFiles(directory=str(WEB_UI_DIR)), name="static")
 
 providers = [
-    ("CUDAExecutionProvider", {"gpu_mem_limit": 1500 * 1024 * 1024}),
+    ("CUDAExecutionProvider", {"arena_extend_strategy": "kSameAsRequested"}),
     "CPUExecutionProvider",
 ]
 

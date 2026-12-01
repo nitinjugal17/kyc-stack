@@ -48,7 +48,7 @@ c:\kyc-stack\
 - **Windows 10 / 11 (64-bit)**
 - **Python 3.12** (installed and added to `PATH`)
 - **Docker Desktop for Windows** (required if running local **CompreFace** on port `8000`)
-- **NVIDIA GPU + CUDA Drivers** *(optional, recommended)* — `kyc_service.py` automatically uses `CUDAExecutionProvider` (capped at `1500 MB` VRAM) and falls back to `CPUExecutionProvider`.
+- **NVIDIA GPU + CUDA Drivers** *(optional, recommended)* — `kyc_service.py` automatically uses `CUDAExecutionProvider` with full available GPU VRAM (`kSameAsRequested` arena strategy) and falls back to `CPUExecutionProvider`.
 
 ---
 
