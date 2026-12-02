@@ -158,19 +158,22 @@ liveness_session = ort.InferenceSession(
 )
 liveness_input = liveness_session.get_inputs()[0].name
 
-gfpgan_session = None
-gfpgan_input = None
-gfpgan_path = BASE_DIR / "models" / "GFPGANv1.4.onnx"
-if gfpgan_path.exists():
-    gfpgan_session = ort.InferenceSession(str(gfpgan_path), providers=providers)
-    gfpgan_input = gfpgan_session.get_inputs()[0].name
+def _load_optional_onnx_session(filename: str):
+    model_path = BASE_DIR / "models" / filename
+    if not model_path.exists():
+        return None, None
+    try:
+        sess = ort.InferenceSession(str(model_path), providers=providers)
+        return sess, sess.get_inputs()[0].name
+    except Exception:
+        return None, None
 
-realesrgan_session = None
-realesrgan_input = None
-realesrgan_path = BASE_DIR / "models" / "real_esrgan_x4.onnx"
-if realesrgan_path.exists():
-    realesrgan_session = ort.InferenceSession(str(realesrgan_path), providers=providers)
-    realesrgan_input = realesrgan_session.get_inputs()[0].name
+
+gfpgan_session, gfpgan_input = _load_optional_onnx_session("GFPGANv1.4.onnx")
+realesrgan_session, realesrgan_input = _load_optional_onnx_session("real_esrgan_x4.onnx")
+swinir_session, swinir_input = _load_optional_onnx_session("swinir.onnx")
+invsr_session, invsr_input = _load_optional_onnx_session("invsr.onnx")
+zero_dce_session, zero_dce_input = _load_optional_onnx_session("zero_dce.onnx")
 
 
 # =====================================================================
@@ -849,6 +852,187 @@ def resolve_target_crop_px(
     return max(default_px, raw_patch_side), (max_face < 96.0)
 
 
+def assess_image_degradation(
+    bgr_patch: np.ndarray,
+    bw: float,
+    bh: float,
+    blur_score: float,
+    fg_mask: np.ndarray | None = None,
+) -> dict:
+    """
+    Diagnoses the exact degradation profile of a face patch (low-light, over-exposure,
+    low-resolution, blur, JPEG 8x8 blocking) to route to the optimal restoration model.
+    """
+    gray = cv2.cvtColor(bgr_patch, cv2.COLOR_BGR2GRAY)
+    h, w = gray.shape[:2]
+    fg_bool = (fg_mask > 128) if fg_mask is not None else None
+    vals = gray[fg_bool] if (fg_bool is not None and np.count_nonzero(fg_bool) >= 64) else gray.reshape(-1)
+    luma = float(np.mean(vals))
+    raw_blur = float(cv2.Laplacian(gray, cv2.CV_64F).var())
+    effective_blur = min(float(blur_score), raw_blur) if blur_score > 0 else raw_blur
+
+    blockiness = 1.0
+    if h >= 32 and w >= 32:
+        g_f = gray.astype(np.float32)
+        dx = np.abs(np.diff(g_f, axis=1))
+        b_cols = dx[:, 7::8]
+        i_cols = np.delete(dx, slice(7, None, 8), axis=1)
+        if b_cols.size > 0 and i_cols.size > 0:
+            blockiness = float(np.mean(b_cols) / (float(np.mean(i_cols)) + 1e-3))
+
+    max_face = max(float(bw), float(bh))
+    tags = []
+    if luma < 96.0:
+        tags.append("LOW_LIGHT")
+    elif luma > 158.0:
+        tags.append("OVER_EXPOSED")
+    if max_face < 96.0:
+        tags.append("LOW_RESOLUTION")
+    if effective_blur < 55.0:
+        tags.append("BLUR")
+    if blockiness > 1.28:
+        tags.append("JPEG_BLOCKING")
+    if not tags:
+        tags.append("CLEAN_HIGH_RES")
+
+    return {
+        "tags": tags,
+        "luma": round(luma, 1),
+        "effective_blur": round(effective_blur, 1),
+        "blockiness": round(blockiness, 2),
+        "max_face": round(max_face, 1),
+    }
+
+
+def zero_dce_enhance_lowlight(
+    bgr_img: np.ndarray,
+    fg_mask: np.ndarray | None = None,
+    fg_luma: float = 90.0,
+) -> tuple[np.ndarray, str]:
+    """
+    Zero-DCE low-light restoration: runs models/zero_dce.onnx if present, otherwise
+    applies the Zero-DCE iterative quadratic light-enhancement curve
+    x <- x + alpha * x * (1 - x) strictly inside fg_mask.
+    """
+    h, w = bgr_img.shape[:2]
+    fg_bool = (fg_mask > 128) if fg_mask is not None else None
+    if zero_dce_session is not None:
+        try:
+            scale = min(1.0, 256.0 / float(max(h, w)))
+            work = cv2.resize(bgr_img, (max(16, int(round(w * scale))), max(16, int(round(h * scale)))), interpolation=cv2.INTER_AREA) if scale < 1.0 else bgr_img
+            rgb = cv2.cvtColor(work, cv2.COLOR_BGR2RGB).astype(np.float32) / 255.0
+            blob = np.transpose(rgb, (2, 0, 1))[None, ...]
+            out = zero_dce_session.run(None, {zero_dce_input: blob})[0][0]
+            out_u8 = np.clip(np.transpose(out, (1, 2, 0)) * 255.0, 0, 255).astype(np.uint8)
+            out_bgr = cv2.cvtColor(out_u8, cv2.COLOR_RGB2BGR)
+            if out_bgr.shape[:2] != (h, w):
+                out_bgr = cv2.resize(out_bgr, (w, h), interpolation=cv2.INTER_LANCZOS4)
+            if fg_bool is not None:
+                res = bgr_img.copy()
+                res[fg_bool] = out_bgr[fg_bool]
+                return res, "ZERO_DCE_ONNX_LOWLIGHT"
+            return out_bgr, "ZERO_DCE_ONNX_LOWLIGHT"
+        except Exception:
+            pass
+
+    x = bgr_img.astype(np.float32) / 255.0
+    luma_norm = np.clip((118.0 - fg_luma) / 90.0, 0.25, 0.92)
+    gray_f = cv2.cvtColor(bgr_img, cv2.COLOR_BGR2GRAY).astype(np.float32) / 255.0
+    local_illum = cv2.GaussianBlur(gray_f, (0, 0), max(3.0, min(h, w) * 0.06))
+    alpha_map = np.clip((1.0 - local_illum) * luma_norm, 0.12, 0.88)[..., None]
+    for _ in range(4):
+        x = x + alpha_map * x * (1.0 - x)
+    enhanced = np.clip(x * 255.0, 0, 255).astype(np.uint8)
+    if fg_bool is not None:
+        res = bgr_img.copy()
+        res[fg_bool] = enhanced[fg_bool]
+        return res, "ZERO_DCE_CURVE_LOWLIGHT"
+    return enhanced, "ZERO_DCE_CURVE_LOWLIGHT"
+
+
+def swinir_or_realesrgan_restore(
+    bgr_roi: np.ndarray, has_jpeg_blocking: bool = False
+) -> tuple[np.ndarray, str]:
+    """
+    Uses SwinIR (models/swinir.onnx) when available for transformer de-blocking + SR,
+    otherwise Real-ESRGAN 4x (with soft pre-deblocking if JPEG blocking is detected).
+    """
+    work_in = bgr_roi
+    if has_jpeg_blocking:
+        smooth = cv2.GaussianBlur(bgr_roi, (3, 3), 0.7)
+        work_in = cv2.addWeighted(smooth, 0.30, bgr_roi, 0.70, 0)
+
+    h, w = work_in.shape[:2]
+    max_side = max(h, w)
+    target_w, target_h = min(1440, w * 4), min(1440, h * 4)
+    if swinir_session is not None and max_side >= 8:
+        try:
+            scale = min(1.0, 220.0 / float(max_side))
+            sw_in = (
+                cv2.resize(work_in, (max(8, int(round(w * scale))), max(8, int(round(h * scale)))), interpolation=cv2.INTER_AREA)
+                if scale < 1.0
+                else work_in
+            )
+            rgb = cv2.cvtColor(sw_in, cv2.COLOR_BGR2RGB).astype(np.float32) / 255.0
+            blob = np.transpose(rgb, (2, 0, 1))[None, ...]
+            out = swinir_session.run(None, {swinir_input: blob})[0][0]
+            out_u8 = np.clip(np.transpose(out, (1, 2, 0)) * 255.0, 0, 255).astype(np.uint8)
+            sw_bgr = cv2.cvtColor(out_u8, cv2.COLOR_RGB2BGR)
+            if sw_bgr.shape[:2] != (target_h, target_w):
+                sw_bgr = cv2.resize(sw_bgr, (target_w, target_h), interpolation=cv2.INTER_LANCZOS4)
+            return sw_bgr, "SWINIR_ONNX_RESTORE"
+        except Exception:
+            pass
+
+    esr_bgr = enhance_roi_realesrgan_4x(work_in)
+    tag = "REALESRGAN_4X_DEBLOCK_SR" if has_jpeg_blocking else "REALESRGAN_4X_SR"
+    return esr_bgr, tag
+
+
+def invsr_or_deblur_restore(
+    bgr_img: np.ndarray,
+    fg_mask: np.ndarray | None = None,
+    blur_score: float = 100.0,
+) -> tuple[np.ndarray, str]:
+    """
+    Uses InvSR (models/invsr.onnx) when available for diffusion-inversion deblurring,
+    otherwise applies frequency-guided deconvolution strictly inside fg_mask.
+    """
+    h, w = bgr_img.shape[:2]
+    fg_bool = (fg_mask > 128) if fg_mask is not None else None
+    if invsr_session is not None:
+        try:
+            scale = min(1.0, 220.0 / float(max(h, w)))
+            iv_in = (
+                cv2.resize(bgr_img, (max(8, int(round(w * scale))), max(8, int(round(h * scale)))), interpolation=cv2.INTER_AREA)
+                if scale < 1.0
+                else bgr_img
+            )
+            rgb = cv2.cvtColor(iv_in, cv2.COLOR_BGR2RGB).astype(np.float32) / 255.0
+            blob = np.transpose(rgb, (2, 0, 1))[None, ...]
+            out = invsr_session.run(None, {invsr_input: blob})[0][0]
+            out_u8 = np.clip(np.transpose(out, (1, 2, 0)) * 255.0, 0, 255).astype(np.uint8)
+            iv_bgr = cv2.cvtColor(out_u8, cv2.COLOR_RGB2BGR)
+            if iv_bgr.shape[:2] != (h, w):
+                iv_bgr = cv2.resize(iv_bgr, (w, h), interpolation=cv2.INTER_LANCZOS4)
+            if fg_bool is not None:
+                res = bgr_img.copy()
+                res[fg_bool] = iv_bgr[fg_bool]
+                return res, "INVSR_ONNX_DEBLUR"
+            return iv_bgr, "INVSR_ONNX_DEBLUR"
+        except Exception:
+            pass
+
+    strength = float(np.clip((60.0 - blur_score) / 60.0, 0.12, 0.28))
+    blur_g = cv2.GaussianBlur(bgr_img, (0, 0), 1.1)
+    deblurred = cv2.addWeighted(bgr_img, 1.0 + strength, blur_g, -strength, 0)
+    if fg_bool is not None:
+        res = bgr_img.copy()
+        res[fg_bool] = deblurred[fg_bool]
+        return res, "INVSR_FREQ_DECONVOLUTION_DEBLUR"
+    return deblurred, "INVSR_FREQ_DECONVOLUTION_DEBLUR"
+
+
 def post_cutout_ai_enhance_and_sizeup(
     raw_patch: np.ndarray,
     bw: float,
@@ -859,11 +1043,12 @@ def post_cutout_ai_enhance_and_sizeup(
     bg_color: tuple[int, int, int] = (34, 30, 26),
 ) -> tuple[np.ndarray, list[str], int]:
     """
-    1. Size-up / de-pixelate (55% Real-ESRGAN + 45% Lanczos4 for <96px) so GrabCut gets
-       crisp hair/head edges with zero clipping or cutout halos.
-    2. Dossier background removal BEFORE any color grading or sharpening.
-    3. Foreground-only soft highlight roll-off, wide exposure recovery, LAB color grading,
-       and crisp foreground-only sharpness check.
+    Degradation-aware restoration router:
+    1. Assesses degradation (LOW_LIGHT, OVER_EXPOSED, LOW_RESOLUTION, BLUR, JPEG_BLOCKING).
+    2. Routes low-res / JPEG-blocked faces through SwinIR / Real-ESRGAN 4x + Lanczos4.
+    3. Runs dossier background removal BEFORE foreground color/exposure/deblurring.
+    4. Routes LOW_LIGHT through Zero-DCE, BLUR through InvSR/deconvolution, and
+       OVER_EXPOSED/all foregrounds through soft highlight roll-off + LAB color grading.
     """
     steps = []
     desired_px, allow_sr = resolve_target_crop_px(
@@ -871,20 +1056,21 @@ def post_cutout_ai_enhance_and_sizeup(
     )
     skip_mode = (target_resolution or "auto").strip().lower() in ("skip", "original", "native", "skip_upscale")
 
-    gray_raw = cv2.cvtColor(raw_patch, cv2.COLOR_BGR2GRAY)
-    raw_blur = float(cv2.Laplacian(gray_raw, cv2.CV_64F).var())
-    effective_blur = min(float(blur_score), raw_blur) if blur_score > 0 else raw_blur
-    max_face = max(bw, bh)
+    deg = assess_image_degradation(raw_patch, bw=bw, bh=bh, blur_score=blur_score)
+    steps.append("DEGRADATION_" + "_".join(deg["tags"]))
+    max_face = deg["max_face"]
+    effective_blur = deg["effective_blur"]
+    has_blocking = "JPEG_BLOCKING" in deg["tags"]
 
-    # Step 1: De-pixelate / size-up cleanly BEFORE GrabCut so hair & head contours are crisp
-    if allow_sr and (max_face < 96.0 or (effective_blur < 45.0 and max_face < 220.0)) and realesrgan_session is not None:
-        esr_up = enhance_roi_realesrgan_4x(raw_patch)
-        lanc_up = cv2.resize(raw_patch, (esr_up.shape[1], esr_up.shape[0]), interpolation=cv2.INTER_LANCZOS4)
-        base_patch = cv2.addWeighted(esr_up, 0.55, lanc_up, 0.45, 0)
+    # Step 1: De-pixelate / de-block cleanly BEFORE GrabCut so hair & head contours are crisp
+    if allow_sr and (max_face < 96.0 or (effective_blur < 45.0 and max_face < 220.0) or has_blocking) and (swinir_session is not None or realesrgan_session is not None):
+        sr_up, sr_tag = swinir_or_realesrgan_restore(raw_patch, has_jpeg_blocking=has_blocking)
+        lanc_up = cv2.resize(raw_patch, (sr_up.shape[1], sr_up.shape[0]), interpolation=cv2.INTER_LANCZOS4)
+        base_patch = cv2.addWeighted(sr_up, 0.55, lanc_up, 0.45, 0)
         if max(base_patch.shape[:2]) != desired_px:
             interp = cv2.INTER_AREA if max(base_patch.shape[:2]) > desired_px else cv2.INTER_LANCZOS4
             base_patch = cv2.resize(base_patch, (desired_px, desired_px), interpolation=interp)
-        steps.append("REALESRGAN_55PCT_DEPIXELATE")
+        steps.append(sr_tag)
     elif not skip_mode and max(raw_patch.shape[:2]) != desired_px:
         interp = cv2.INTER_AREA if max(raw_patch.shape[:2]) > desired_px else cv2.INTER_LANCZOS4
         base_patch = cv2.resize(raw_patch, (desired_px, desired_px), interpolation=interp)
@@ -893,15 +1079,25 @@ def post_cutout_ai_enhance_and_sizeup(
         if skip_mode:
             steps.append("NATIVE_RES_UPSCALE_SKIPPED")
 
-    # Step 2: Dossier background removal BEFORE foreground color/exposure/sharpness grading
+    # Step 2: Dossier background removal BEFORE foreground color/exposure/deblurring
     cut_patch, fg_mask = dossier_cut_remove_background(base_patch, bg_color=bg_color)
     steps.append("DOSSIER_CUT_BG_REMOVED_PRE_ENHANCE")
 
-    # Step 3: Foreground-only color grading, soft highlight roll-off & wide exposure recovery
-    final_patch, restore_steps = always_on_forensic_restore(cut_patch, fg_mask=fg_mask)
+    # Step 3: Degradation-specific foreground restoration
+    working = cut_patch
+    if "LOW_LIGHT" in deg["tags"]:
+        working, zdce_tag = zero_dce_enhance_lowlight(working, fg_mask=fg_mask, fg_luma=deg["luma"])
+        steps.append(zdce_tag)
+
+    if "BLUR" in deg["tags"] and not skip_mode:
+        working, inv_tag = invsr_or_deblur_restore(working, fg_mask=fg_mask, blur_score=effective_blur)
+        steps.append(inv_tag)
+
+    # Step 4: Foreground-only color grading, soft highlight roll-off & wide exposure recovery
+    final_patch, restore_steps = always_on_forensic_restore(working, fg_mask=fg_mask)
     steps.extend(restore_steps)
 
-    # Step 4: Crisp foreground-only micro-clarity (keeps eyes, glasses, and skin details sharp)
+    # Step 5: Crisp foreground-only micro-clarity (keeps eyes, glasses, and skin details sharp)
     if not skip_mode:
         alpha_out = (fg_mask.astype(np.float32) / 255.0)[..., None]
         blur_s = cv2.GaussianBlur(final_patch, (0, 0), 0.85)
@@ -936,13 +1132,15 @@ def build_viewer_enhanced_crop_bytes(
     raw_patch, _, _, _ = extract_isolated_face_patch(
         source_img, face_obj, all_faces=all_faces, scale=1.78, upright_roll=True
     )
+    deg = assess_image_degradation(raw_patch, bw=bw, bh=bh, blur_score=0.0)
+    has_blocking = "JPEG_BLOCKING" in deg["tags"]
 
-    # 1. Upscale / de-pixelate cleanly before GrabCut so hair & jawlines stay crisp
-    if max_face < 140.0 and realesrgan_session is not None:
-        esr_up = enhance_roi_realesrgan_4x(raw_patch)
-        lanc_up = cv2.resize(raw_patch, (esr_up.shape[1], esr_up.shape[0]), interpolation=cv2.INTER_LANCZOS4)
+    # 1. Upscale / de-pixelate / de-block cleanly before GrabCut so hair & jawlines stay crisp
+    if (max_face < 140.0 or has_blocking or "BLUR" in deg["tags"]) and (swinir_session is not None or realesrgan_session is not None):
+        sr_up, _ = swinir_or_realesrgan_restore(raw_patch, has_jpeg_blocking=has_blocking)
+        lanc_up = cv2.resize(raw_patch, (sr_up.shape[1], sr_up.shape[0]), interpolation=cv2.INTER_LANCZOS4)
         esr_w = 0.62 if max_face < 80.0 else 0.45
-        base_patch = cv2.addWeighted(esr_up, esr_w, lanc_up, 1.0 - esr_w, 0)
+        base_patch = cv2.addWeighted(sr_up, esr_w, lanc_up, 1.0 - esr_w, 0)
         if max(base_patch.shape[:2]) != output_px:
             interp = cv2.INTER_AREA if max(base_patch.shape[:2]) > output_px else cv2.INTER_LANCZOS4
             base_patch = cv2.resize(base_patch, (output_px, output_px), interpolation=interp)
@@ -952,11 +1150,18 @@ def build_viewer_enhanced_crop_bytes(
     else:
         base_patch = raw_patch.copy()
 
-    # 2. Dossier cutout BEFORE foreground color/exposure/sharpness grading
+    # 2. Dossier cutout BEFORE foreground color/exposure/deblurring
     cut_patch, fg_mask = dossier_cut_remove_background(base_patch, bg_color=bg_color)
 
-    # 3. Full foreground exposure, soft highlight roll-off, white balance & LAB color grading
-    graded, _ = always_on_forensic_restore(cut_patch, fg_mask=fg_mask)
+    # 3. Degradation-specific foreground restoration (Zero-DCE low-light + InvSR deblur)
+    working = cut_patch
+    if "LOW_LIGHT" in deg["tags"]:
+        working, _ = zero_dce_enhance_lowlight(working, fg_mask=fg_mask, fg_luma=deg["luma"])
+    if "BLUR" in deg["tags"]:
+        working, _ = invsr_or_deblur_restore(working, fg_mask=fg_mask, blur_score=deg["effective_blur"])
+
+    # 4. Full foreground exposure, soft highlight roll-off, white balance & LAB color grading
+    graded, _ = always_on_forensic_restore(working, fg_mask=fg_mask)
 
     # 4. Gentle GFPGAN visual clarity blend purely for human inspection (never alters biometric score)
     if gfpgan_session is not None and max_face < 180.0:
